@@ -1,0 +1,6 @@
+{
+  "name": "NexoBLE",
+  "description": "Controlador inteligente Bluetooth con IA para TV, celulares y dispositivos, con modo autónomo y diálogo directo entre inteligencias artificiales.",
+  "requestFramePermissions": ["bluetooth"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

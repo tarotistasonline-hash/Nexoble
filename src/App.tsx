@@ -1,0 +1,1283 @@
+import { useEffect, useRef, useState } from 'react';
+import { AICommandPanel } from './components/AICommandPanel';
+import { AIDialoguePanel } from './components/AIDialoguePanel';
+import { BluetoothPairModal } from './components/BluetoothPairModal';
+import { DeviceHardwarePanel } from './components/DeviceHardwarePanel';
+import { DeviceSidebar } from './components/DeviceSidebar';
+import { GattLogTable } from './components/GattLogTable';
+import { OfflineIndicator } from './components/OfflineIndicator';
+import { RemoteBridgeView } from './components/RemoteBridgeView';
+import {
+  INITIAL_VIRTUAL_DEVICES,
+  connectClassicBluetoothSerial,
+  connectPhysicalBluetoothDevice,
+  disconnectPhysicalBle,
+  sendClassicSerialMessage,
+  sendGattWriteIfPhysical,
+} from './services/webBluetooth';
+import {
+  AIAction,
+  ActiveTab,
+  BluetoothDeviceModel,
+  CommandMessage,
+  DeviceState,
+  DeviceTransport,
+  DialogueSession,
+  DialogueTurn,
+  GattLogEntry,
+  OptimizationSuggestion,
+} from './types/bluetooth';
+
+const STORAGE_KEYS = {
+  devices: 'nexoble_devices_v1',
+  logs: 'nexoble_logs_v1',
+  messages: 'nexoble_messages_v1',
+  dialogues: 'nexoble_dialogues_v1',
+};
+
+function nowTime(): string {
+  return new Date().toLocaleTimeString('es-ES', { hour12: false });
+}
+
+const DEMO_DEVICE_IDS = new Set([
+  'tv-salon-oled',
+  'phone-personal',
+  'soundbar-atmos',
+  'lamp-ambient',
+]);
+
+function isLegacyDemoId(id: string): boolean {
+  return DEMO_DEVICE_IDS.has(id) || id.startsWith('custom-');
+}
+
+function loadSavedDevices(): BluetoothDeviceModel[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.devices);
+    if (!raw) return INITIAL_VIRTUAL_DEVICES;
+    const parsed = JSON.parse(raw) as BluetoothDeviceModel[];
+    if (!Array.isArray(parsed)) return INITIAL_VIRTUAL_DEVICES;
+    return parsed
+      .filter((d) => !isLegacyDemoId(d.id) && !d.isDemo)
+      .map((d) => ({
+        ...d,
+        connected: false,
+        isDemo: false,
+        brandModel:
+          d.brandModel ||
+          (d.transport === 'internet' ? 'Dispositivo Web verificado' : 'Bluetooth físico'),
+      }));
+  } catch {
+    return INITIAL_VIRTUAL_DEVICES;
+  }
+}
+
+function loadSavedJSON<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function loadCleanedLogs(): GattLogEntry[] {
+  const raw = loadSavedJSON<GattLogEntry[]>(STORAGE_KEYS.logs, []);
+  return raw.filter((l) => !isLegacyDemoId(l.deviceId));
+}
+
+function loadCleanedMessages(): CommandMessage[] {
+  const raw = loadSavedJSON<CommandMessage[]>(STORAGE_KEYS.messages, []);
+  return raw.filter(
+    (m) => !m.actions?.some((a) => isLegacyDemoId(a.deviceId))
+  );
+}
+
+function loadCleanedDialogues(): Record<string, DialogueSession> {
+  const raw = loadSavedJSON<Record<string, DialogueSession>>(STORAGE_KEYS.dialogues, {});
+  const out: Record<string, DialogueSession> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (!isLegacyDemoId(k)) out[k] = v;
+  }
+  return out;
+}
+
+export default function App() {
+  const [devices, setDevices] = useState<BluetoothDeviceModel[]>(loadSavedDevices);
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string>(
+    () => loadSavedDevices()[0]?.id || ''
+  );
+  const [activeTab, setActiveTab] = useState<ActiveTab>('devices');
+  const [logs, setLogs] = useState<GattLogEntry[]>(loadCleanedLogs);
+  const [messages, setMessages] = useState<CommandMessage[]>(loadCleanedMessages);
+  const [dialogues, setDialogues] = useState<Record<string, DialogueSession>>(loadCleanedDialogues);
+  const bridgeHostTokensRef = useRef<Map<string, string>>(new Map());
+
+  useEffect(() => {
+    for (const dev of devices) {
+      if (dev.bridgeCode && dev.bridgeHostToken) {
+        bridgeHostTokensRef.current.set(dev.bridgeCode, dev.bridgeHostToken);
+      }
+    }
+  }, [devices]);
+
+  const [pairModalOpen, setPairModalOpen] = useState(false);
+  const [initialRemoteCode] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('remote');
+    if (code) return code.trim().toUpperCase();
+
+    if (loadSavedDevices().length === 0) {
+      try {
+        const raw = localStorage.getItem('nexoble_remote_session_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw) as { code?: string; remoteToken?: string; autoReconnect?: boolean };
+          if (parsed?.code && parsed?.remoteToken && parsed.autoReconnect !== false) {
+            return parsed.code.trim().toUpperCase();
+          }
+        }
+      } catch {
+        // Ignorar storage inválido
+      }
+    }
+    return '';
+  });
+  const [remoteModeCode, setRemoteModeCode] = useState<string>(initialRemoteCode);
+  const [remoteModeOpen, setRemoteModeOpen] = useState<boolean>(() => Boolean(initialRemoteCode));
+  const [isSendingCommand, setIsSendingCommand] = useState(false);
+  const [isOptimizing, setIsOptimizing] = useState(false);
+  const [isDialoguing, setIsDialoguing] = useState(false);
+  const [autoOptimizeEnabled, setAutoOptimizeEnabled] = useState(false);
+  const [userActivity, setUserActivity] = useState('Revisión general del equipo');
+  const [bannerNotice, setBannerNotice] = useState<{
+    type: 'info' | 'error';
+    text: string;
+  } | null>(null);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.devices, JSON.stringify(devices));
+  }, [devices]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.logs, JSON.stringify(logs.slice(0, 120)));
+  }, [logs]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.messages, JSON.stringify(messages.slice(-40)));
+  }, [messages]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.dialogues, JSON.stringify(dialogues));
+  }, [dialogues]);
+
+  const devicesRef = useRef(devices);
+  devicesRef.current = devices;
+  const isSyncingBridgesRef = useRef(false);
+  const bridgedKey = devices
+    .filter((d) => Boolean(d.bridgeCode))
+    .map((d) => `${d.id}:${d.bridgeCode}:${d.autoReconnect !== false}`)
+    .join('|');
+
+  // Sincronización y reconexión automática para dispositivos vinculados vía Puente Internet
+  useEffect(() => {
+    if (!bridgedKey) return;
+
+    let cancelled = false;
+
+    async function syncAndReconnectBridges() {
+      if (isSyncingBridgesRef.current) return;
+      isSyncingBridgesRef.current = true;
+      try {
+        const currentBridged = devicesRef.current.filter((d) => d.bridgeCode);
+        for (const dev of currentBridged) {
+          if (cancelled) return;
+          const code = dev.bridgeCode;
+          if (!code) continue;
+          const hostToken = dev.bridgeHostToken || bridgeHostTokensRef.current.get(code);
+          if (!hostToken) {
+            if (dev.connected) {
+              setDevices((prev) =>
+                prev.map((d) => (d.id === dev.id ? { ...d, connected: false } : d))
+              );
+            }
+            continue;
+          }
+          bridgeHostTokensRef.current.set(code, hostToken);
+
+          try {
+            const tryReconnectHost = async () => {
+              const res = await fetch('/api/bridge/reconnect-host', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'x-bridge-host-token': hostToken,
+                },
+                body: JSON.stringify({
+                  code,
+                  pairedRemoteHash: dev.bridgePairedRemoteHash,
+                  deviceName: dev.name,
+                  brandModel: dev.brandModel,
+                  kind: dev.kind === 'tv' ? 'tv' : 'phone',
+                  hasInstalledAI: dev.hasInstalledAI,
+                  aiName: dev.aiProfile?.name,
+                  state: dev.state,
+                }),
+              });
+              if (!res.ok || cancelled) return false;
+              const data = await res.json().catch(() => null);
+              if (!data) return false;
+              if (data.online) {
+                setDevices((prev) =>
+                  prev.map((d) =>
+                    d.id === dev.id
+                      ? {
+                          ...d,
+                          connected: true,
+                          bridgePairedRemoteHash: d.bridgePairedRemoteHash || data.pairedRemoteHash,
+                          state: data.state ? { ...d.state, ...data.state } : d.state,
+                          hasInstalledAI:
+                            typeof data.hasInstalledAI === 'boolean'
+                              ? data.hasInstalledAI
+                              : d.hasInstalledAI,
+                          lastSyncAt: nowTime(),
+                        }
+                      : d
+                  )
+                );
+                if (!dev.connected) {
+                  appendLog({
+                    direction: 'RX',
+                    deviceId: dev.id,
+                    deviceName: dev.name,
+                    characteristic: `Internet Bridge (${code})`,
+                    payload: 'AUTO_SYNC',
+                    summary: `Reconexión automática establecida con ${dev.name} sin código nuevo`,
+                  });
+                }
+                return true;
+              }
+              return false;
+            };
+
+            if (!dev.connected) {
+              if (dev.autoReconnect === false) continue;
+              await tryReconnectHost();
+              continue;
+            }
+
+            const res = await fetch(`/api/bridge/room/${code}`, {
+              headers: { 'x-bridge-host-token': hostToken },
+            });
+            if (res.status === 404) {
+              const recovered = dev.autoReconnect !== false ? await tryReconnectHost() : false;
+              if (!recovered && !cancelled) {
+                setDevices((prev) =>
+                  prev.map((d) => (d.id === dev.id ? { ...d, connected: false } : d))
+                );
+              }
+              continue;
+            }
+            if (res.status === 403) {
+              const recovered =
+                dev.autoReconnect !== false && dev.bridgePairedRemoteHash
+                  ? await tryReconnectHost()
+                  : false;
+              if (!recovered && !cancelled) {
+                setDevices((prev) =>
+                  prev.map((d) => (d.id === dev.id ? { ...d, connected: false } : d))
+                );
+              }
+              continue;
+            }
+            if (!res.ok || cancelled) continue;
+            const data = await res.json().catch(() => null);
+            if (!data) continue;
+
+            if (data.online === false) {
+              setDevices((prev) =>
+                prev.map((d) => (d.id === dev.id ? { ...d, connected: false } : d))
+              );
+              continue;
+            }
+
+            const mergedState = data.state ? { ...dev.state, ...data.state } : dev.state;
+            const stateChanged = JSON.stringify(mergedState) !== JSON.stringify(dev.state);
+            const hashChanged = Boolean(data.pairedRemoteHash && !dev.bridgePairedRemoteHash);
+            const aiChanged =
+              typeof data.hasInstalledAI === 'boolean' && data.hasInstalledAI !== dev.hasInstalledAI;
+            const profileMissing = Boolean(data.hasInstalledAI && !dev.aiProfile);
+
+            if (stateChanged || hashChanged || aiChanged || profileMissing) {
+              setDevices((prev) =>
+                prev.map((d) =>
+                  d.id === dev.id
+                    ? {
+                        ...d,
+                        bridgePairedRemoteHash: d.bridgePairedRemoteHash || data.pairedRemoteHash,
+                        state: data.state ? { ...d.state, ...data.state } : d.state,
+                        hasInstalledAI:
+                          typeof data.hasInstalledAI === 'boolean'
+                            ? data.hasInstalledAI
+                            : d.hasInstalledAI,
+                        aiProfile:
+                          data.hasInstalledAI && !d.aiProfile
+                            ? {
+                                name: data.aiName || `Asistente ${d.name}`,
+                                engine: 'IA Delegada (Puente Internet)',
+                                capabilities: [
+                                  'Coordinación remota vía Internet',
+                                  'Diálogo directo con Nexo IA',
+                                ],
+                                persona: `Inteligencia delegada asignada a ${d.name} por Internet.`,
+                              }
+                            : d.aiProfile,
+                        lastSyncAt: nowTime(),
+                      }
+                    : d
+                )
+              );
+            }
+          } catch {
+            // Reintento silencioso en el próximo ciclo
+          }
+        }
+      } finally {
+        isSyncingBridgesRef.current = false;
+      }
+    }
+
+    void syncAndReconnectBridges();
+    const timer = setInterval(() => {
+      void syncAndReconnectBridges();
+    }, 3500);
+
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [bridgedKey]);
+
+  const selectedDevice =
+    devices.find((d) => d.id === selectedDeviceId) || devices[0];
+
+  function appendLog(entry: Omit<GattLogEntry, 'id' | 'timestamp'>) {
+    setLogs((prev) => [
+      {
+        ...entry,
+        id: crypto.randomUUID(),
+        timestamp: nowTime(),
+      },
+      ...prev.slice(0, 119),
+    ]);
+  }
+
+  async function applyStateChanges(
+    deviceId: string,
+    changes: Partial<DeviceState>,
+    originLabel = 'Ajuste GATT',
+    direction: 'TX' | 'AI_SYNC' = 'TX'
+  ) {
+    const cleanChanges: Partial<DeviceState> = {};
+    for (const [k, v] of Object.entries(changes)) {
+      if (v !== undefined && v !== null) {
+        (cleanChanges as Record<string, unknown>)[k] = v;
+      }
+    }
+    if (Object.keys(cleanChanges).length === 0) return;
+
+    const target = devices.find((d) => d.id === deviceId);
+    if (!target) return;
+
+    const bleWrite = await sendGattWriteIfPhysical(deviceId, cleanChanges);
+
+    if (target.bridgeCode) {
+      const hostToken = bridgeHostTokensRef.current.get(target.bridgeCode);
+      if (hostToken) {
+        try {
+          await fetch('/api/bridge/push', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-bridge-host-token': hostToken,
+            },
+            body: JSON.stringify({
+              code: target.bridgeCode,
+              changes: cleanChanges,
+              origin: originLabel,
+            }),
+          });
+        } catch {
+          // Error de red transitorio
+        }
+      }
+    }
+
+    setDevices((prev) =>
+      prev.map((d) =>
+        d.id === deviceId
+          ? {
+              ...d,
+              state: { ...d.state, ...cleanChanges },
+              lastSyncAt: nowTime(),
+            }
+          : d
+      )
+    );
+
+    const summaryChanges = Object.entries(cleanChanges)
+      .map(([k, v]) => `${k}: ${String(v)}`)
+      .join(', ');
+
+    appendLog({
+      direction,
+      deviceId,
+      deviceName: target.name,
+      characteristic: target.bridgeCode
+        ? `Internet Bridge (${target.bridgeCode})`
+        : bleWrite.characteristic || '0xFFE1 · Control GATT',
+      payload: bleWrite.hexPayload,
+      summary: `${originLabel}${bleWrite.transmitted ? ' (BLE físico)' : target.bridgeCode ? ' (Vía Internet)' : ''}: ${summaryChanges}`,
+    });
+  }
+
+  async function applyBatchActions(actions: AIAction[], originLabel: string): Promise<Record<string, DeviceState>> {
+    const snapshots: Record<string, DeviceState> = {};
+    for (const action of actions) {
+      const target = devices.find((d) => d.id === action.deviceId);
+      if (target && target.connected) {
+        if (!snapshots[target.id]) {
+          snapshots[target.id] = { ...target.state };
+        }
+        await applyStateChanges(target.id, action.changes, originLabel, 'TX');
+      }
+    }
+    return snapshots;
+  }
+
+  async function handleToggleConnection(deviceId: string) {
+    const target = devices.find((d) => d.id === deviceId);
+    if (!target) return;
+
+    if ((target.isPhysicalBLE || target.isClassicSerial) && target.connected) {
+      disconnectPhysicalBle(deviceId);
+    }
+
+    const nextConnected = !target.connected;
+    setDevices((prev) =>
+      prev.map((d) =>
+        d.id === deviceId
+          ? {
+              ...d,
+              connected: target.bridgeCode ? false : nextConnected,
+              ...(target.bridgeCode ? { autoReconnect: nextConnected } : {}),
+              lastSyncAt: nowTime(),
+            }
+          : d
+      )
+    );
+
+    appendLog({
+      direction: 'RX',
+      deviceId,
+      deviceName: target.name,
+      characteristic: target.bridgeCode ? `Internet Bridge (${target.bridgeCode})` : '0x1800 · GATT Link',
+      payload: nextConnected ? '01 00' : '00 00',
+      summary: target.bridgeCode
+        ? nextConnected
+          ? 'Buscando equipo guardado para reconectar automáticamente...'
+          : 'Reconexión automática pausada'
+        : nextConnected
+          ? 'Enlace Bluetooth establecido'
+          : 'Enlace Bluetooth cerrado',
+    });
+
+    if (nextConnected && !target.bridgeCode && autoOptimizeEnabled) {
+      setTimeout(() => {
+        void handleRunAutonomous();
+      }, 250);
+    }
+  }
+
+  function handleRemoveDevice(deviceId: string) {
+    const target = devices.find((d) => d.id === deviceId);
+    if (!target) return;
+
+    if ((target.isPhysicalBLE || target.isClassicSerial) && target.connected) {
+      disconnectPhysicalBle(deviceId);
+    }
+
+    if (target.bridgeCode) {
+      const hostToken = bridgeHostTokensRef.current.get(target.bridgeCode);
+      if (hostToken) {
+        void fetch('/api/bridge/close', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-bridge-host-token': hostToken,
+          },
+          body: JSON.stringify({ code: target.bridgeCode }),
+        }).catch(() => undefined);
+        bridgeHostTokensRef.current.delete(target.bridgeCode);
+      }
+    }
+
+    const remaining = devices.filter((d) => d.id !== deviceId);
+    setDevices(remaining);
+    if (selectedDeviceId === deviceId) {
+      setSelectedDeviceId(remaining[0]?.id || '');
+    }
+
+    appendLog({
+      direction: 'RX',
+      deviceId,
+      deviceName: target.name,
+      characteristic: 'Sistema NexoBLE',
+      payload: 'DEL',
+      summary: `Dispositivo "${target.name}" quitado de la lista`,
+    });
+  }
+
+  async function handleScanPhysicalBLE(options?: {
+    namePrefix?: string;
+    targetKind?: 'tv' | 'phone' | 'audio' | 'light' | 'ble_real';
+    hasInstalledAI?: boolean;
+  }) {
+    const { device, discoveredLogs } = await connectPhysicalBluetoothDevice(
+      (disconnectedId) => {
+        setDevices((prev) =>
+          prev.map((d) => (d.id === disconnectedId ? { ...d, connected: false } : d))
+        );
+      },
+      options
+    );
+
+    setDevices((prev) => {
+      const exists = prev.some((d) => d.id === device.id);
+      return exists
+        ? prev.map((d) => (d.id === device.id ? device : d))
+        : [device, ...prev];
+    });
+    setSelectedDeviceId(device.id);
+
+    if (discoveredLogs.length > 0) {
+      setLogs((prev) => [...discoveredLogs, ...prev]);
+    }
+    appendLog({
+      direction: 'RX',
+      deviceId: device.id,
+      deviceName: device.name,
+      characteristic: '0x1800 · GATT Connect',
+      payload: 'AA 01',
+      summary: `Periférico BLE real enlazado (${device.gattServices.length} servicios)`,
+    });
+  }
+
+  async function handleConnectClassicSerial(options: {
+    customName?: string;
+    targetKind?: 'tv' | 'phone' | 'audio' | 'light' | 'ble_real';
+    hasInstalledAI?: boolean;
+    baudRate?: number;
+  }) {
+    const device = await connectClassicBluetoothSerial(
+      options,
+      (rxDeviceId, rxDeviceName, line) => {
+        appendLog({
+          direction: 'RX',
+          deviceId: rxDeviceId,
+          deviceName: rxDeviceName,
+          characteristic: 'Bluetooth Clásico SPP',
+          payload: line.slice(0, 24),
+          summary: `Mensaje recibido por SPP: ${line}`,
+        });
+      },
+      (disconnectedId) => {
+        setDevices((prev) =>
+          prev.map((d) => (d.id === disconnectedId ? { ...d, connected: false } : d))
+        );
+      }
+    );
+
+    setDevices((prev) => [device, ...prev]);
+    setSelectedDeviceId(device.id);
+    appendLog({
+      direction: 'RX',
+      deviceId: device.id,
+      deviceName: device.name,
+      characteristic: 'Bluetooth Clásico SPP',
+      payload: 'SPP_OPEN',
+      summary: `Puerto serial Bluetooth Clásico conectado (${device.address})`,
+    });
+  }
+
+  function handleAddVirtualDevice(newDevice: BluetoothDeviceModel, hostToken?: string) {
+    if (newDevice.bridgeCode && hostToken) {
+      bridgeHostTokensRef.current.set(newDevice.bridgeCode, hostToken);
+    }
+    setDevices((prev) => [newDevice, ...prev]);
+    setSelectedDeviceId(newDevice.id);
+    appendLog({
+      direction: 'RX',
+      deviceId: newDevice.id,
+      deviceName: newDevice.name,
+      characteristic: newDevice.bridgeCode ? `Internet Bridge (${newDevice.bridgeCode})` : '0x1800 · GATT Pair',
+      payload: '01 FF',
+      summary: `Dispositivo añadido${newDevice.hasInstalledAI ? ` con ${newDevice.aiProfile?.name}` : ''}`,
+    });
+
+    if (autoOptimizeEnabled) {
+      setTimeout(() => {
+        void handleRunAutonomous();
+      }, 250);
+    }
+  }
+
+  async function handleSendCommand(prompt: string) {
+    const userMsg: CommandMessage = {
+      id: crypto.randomUUID(),
+      role: 'user',
+      text: prompt,
+      timestamp: nowTime(),
+    };
+    setMessages((prev) => [...prev, userMsg]);
+    setIsSendingCommand(true);
+    setBannerNotice(null);
+
+    try {
+      const res = await fetch('/api/ai/command', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt,
+          devices,
+          activeDeviceId: selectedDevice?.id,
+          history: messages.slice(-6).map((m) => ({ role: m.role, text: m.text })),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) {
+        throw new Error(data?.error || 'El servidor no respondió correctamente al consultar a la IA.');
+      }
+
+      const actions: AIAction[] = Array.isArray(data.actions) ? data.actions : [];
+      const snapshots = await applyBatchActions(actions, 'Comando IA');
+
+      const aiMsg: CommandMessage = {
+        id: crypto.randomUUID(),
+        role: 'assistant',
+        text: data.reply || 'Ajustes aplicados.',
+        timestamp: nowTime(),
+        actions,
+        previousSnapshots: Object.keys(snapshots).length > 0 ? snapshots : undefined,
+        proactiveNote: data.proactiveNote || undefined,
+      };
+      setMessages((prev) => [...prev, aiMsg]);
+    } catch (err) {
+      const rawMsg = err instanceof Error ? err.message : '';
+      const msg =
+        rawMsg && !rawMsg.toLowerCase().includes('failed to fetch')
+          ? rawMsg
+          : 'No se pudo conectar con Nexo IA. Verifica tu conexión a Internet e inténtalo de nuevo.';
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: crypto.randomUUID(),
+          role: 'error',
+          text: msg,
+          timestamp: nowTime(),
+        },
+      ]);
+      setBannerNotice({ type: 'error', text: msg });
+    } finally {
+      setIsSendingCommand(false);
+    }
+  }
+
+  async function handleRunAutonomous(mode: 'apply' | 'suggest' = 'apply') {
+    if (isOptimizing) return;
+    setIsOptimizing(true);
+    setBannerNotice(null);
+
+    try {
+      const res = await fetch('/api/ai/autonomous', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          devices,
+          mode,
+          context: {
+            localTime: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
+            userActivity,
+          },
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) {
+        throw new Error(data?.error || 'Error en la optimización autónoma.');
+      }
+
+      const actions: AIAction[] = mode === 'apply' && Array.isArray(data.actions) ? data.actions : [];
+      const rawSuggestions = Array.isArray(data.suggestions) ? data.suggestions : [];
+      const suggestions: OptimizationSuggestion[] = rawSuggestions.map(
+        (s: {
+          deviceId: string;
+          deviceName: string;
+          category: string;
+          title: string;
+          recommendation: string;
+          changes?: Partial<DeviceState>;
+        }) => {
+          const cleanChanges: Partial<DeviceState> = {};
+          if (s.changes && typeof s.changes === 'object') {
+            for (const [k, v] of Object.entries(s.changes)) {
+              if (v !== undefined && v !== null) {
+                (cleanChanges as Record<string, unknown>)[k] = v;
+              }
+            }
+          }
+          return {
+            id: crypto.randomUUID(),
+            deviceId: s.deviceId,
+            deviceName: s.deviceName,
+            category: s.category || 'Rendimiento y confort',
+            title: s.title,
+            recommendation: s.recommendation,
+            changes: Object.keys(cleanChanges).length > 0 ? cleanChanges : undefined,
+            applied: false,
+          };
+        }
+      );
+
+      const snapshots = actions.length > 0 ? await applyBatchActions(actions, 'Optimización Autónoma IA') : {};
+
+      const autoMsg: CommandMessage = {
+        id: crypto.randomUUID(),
+        role: 'assistant',
+        text: `${data.summary}: ${data.rationale}`,
+        timestamp: nowTime(),
+        actions,
+        suggestions: suggestions.length > 0 ? suggestions : undefined,
+        previousSnapshots: Object.keys(snapshots).length > 0 ? snapshots : undefined,
+      };
+      setMessages((prev) => [...prev, autoMsg]);
+      setBannerNotice({
+        type: 'info',
+        text:
+          mode === 'suggest'
+            ? `${data.summary} (${suggestions.length} ${suggestions.length === 1 ? 'sugerencia lista' : 'sugerencias listas'}).`
+            : `${data.summary} (${actions.length} ${actions.length === 1 ? 'ajuste aplicado' : 'ajustes aplicados'}).`,
+      });
+    } catch (err) {
+      const rawMsg = err instanceof Error ? err.message : '';
+      const msg =
+        rawMsg && !rawMsg.toLowerCase().includes('failed to fetch')
+          ? rawMsg
+          : 'No se pudo conectar con Nexo IA para optimizar. Verifica tu conexión e inténtalo de nuevo.';
+      setBannerNotice({ type: 'error', text: msg });
+    } finally {
+      setIsOptimizing(false);
+    }
+  }
+
+  async function handleApplySuggestion(messageId: string, suggestionId: string) {
+    const msg = messages.find((m) => m.id === messageId);
+    const suggestion = msg?.suggestions?.find((s) => s.id === suggestionId);
+    if (!suggestion || !suggestion.changes || suggestion.applied) return;
+
+    await applyStateChanges(suggestion.deviceId, suggestion.changes, `Sugerencia IA: ${suggestion.title}`, 'TX');
+
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === messageId
+          ? {
+              ...m,
+              suggestions: m.suggestions?.map((s) =>
+                s.id === suggestionId ? { ...s, applied: true } : s
+              ),
+            }
+          : m
+      )
+    );
+  }
+
+  function handleRevertMessage(messageId: string) {
+    const msg = messages.find((m) => m.id === messageId);
+    if (!msg || !msg.previousSnapshots || msg.reverted) return;
+
+    for (const [deviceId, snapshot] of Object.entries(msg.previousSnapshots)) {
+      void applyStateChanges(deviceId, snapshot, 'Reversión de usuario', 'TX');
+    }
+
+    setMessages((prev) =>
+      prev.map((m) => (m.id === messageId ? { ...m, reverted: true } : m))
+    );
+  }
+
+  async function handleStartDialogue(topic: string) {
+    if (!selectedDevice || !selectedDevice.hasInstalledAI || !selectedDevice.connected) return;
+    setIsDialoguing(true);
+    setBannerNotice(null);
+
+    const existing = dialogues[selectedDevice.id];
+
+    try {
+      const res = await fetch('/api/ai/dialogue', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          topic,
+          device: selectedDevice,
+          allDevices: devices.filter((d) => d.connected),
+          previousMessages: existing?.turns || [],
+          transport: selectedDevice.transport || 'bluetooth',
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) {
+        throw new Error(data?.error || 'Error durante el intercambio entre inteligencias.');
+      }
+
+      const rawTurns = Array.isArray(data.turns) ? data.turns : [];
+      const newTurns: DialogueTurn[] = rawTurns.map(
+        (t: { speaker: 'local_ai' | 'remote_ai'; speakerName: string; message: string; blePacketPreview: string }) => ({
+          id: crypto.randomUUID(),
+          speaker: t.speaker === 'remote_ai' ? 'remote_ai' : 'local_ai',
+          speakerName: t.speakerName,
+          message: t.message,
+          blePacketPreview: t.blePacketPreview,
+          timestamp: nowTime(),
+        })
+      );
+
+      for (const turn of newTurns) {
+        appendLog({
+          direction: 'AI_SYNC',
+          deviceId: selectedDevice.id,
+          deviceName: selectedDevice.name,
+          characteristic:
+            selectedDevice.transport === 'internet'
+              ? 'HTTPS Bridge · AI Sync'
+              : '0xA910 · AI Bridge',
+          payload: turn.blePacketPreview,
+          summary: `${turn.speakerName}: ${turn.message.slice(0, 88)}${turn.message.length > 88 ? '...' : ''}`,
+        });
+
+        if (selectedDevice.bridgeCode) {
+          const hostToken = bridgeHostTokensRef.current.get(selectedDevice.bridgeCode);
+          if (hostToken) {
+            void fetch('/api/bridge/push', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-bridge-host-token': hostToken,
+              },
+              body: JSON.stringify({
+                code: selectedDevice.bridgeCode,
+                dialogueMessage: {
+                  speakerName: turn.speakerName,
+                  message: turn.message,
+                },
+              }),
+            });
+          }
+        }
+
+        if (selectedDevice.isClassicSerial) {
+          void sendClassicSerialMessage(
+            selectedDevice.id,
+            JSON.stringify({ speaker: turn.speakerName, message: turn.message })
+          );
+        }
+      }
+
+      setDialogues((prev) => ({
+        ...prev,
+        [selectedDevice.id]: {
+          deviceId: selectedDevice.id,
+          deviceName: selectedDevice.name,
+          remoteAIName: selectedDevice.aiProfile?.name || 'IA Remota',
+          turns: [...(prev[selectedDevice.id]?.turns || []), ...newTurns],
+          consensusSummary: data.consensusSummary,
+          agreedActions: Array.isArray(data.agreedActions) ? data.agreedActions : [],
+          applied: false,
+        },
+      }));
+    } catch (err) {
+      const rawMsg = err instanceof Error ? err.message : '';
+      const msg =
+        rawMsg && !rawMsg.toLowerCase().includes('failed to fetch')
+          ? rawMsg
+          : 'No se pudo completar el diálogo IA↔IA por un fallo temporal de red. Inténtalo de nuevo.';
+      setBannerNotice({ type: 'error', text: msg });
+    } finally {
+      setIsDialoguing(false);
+    }
+  }
+
+  async function handleApplyConsensus(actions: AIAction[]) {
+    if (!selectedDevice) return;
+    await applyBatchActions(actions, 'Acuerdo IA↔IA');
+    setDialogues((prev) => {
+      const current = prev[selectedDevice.id];
+      if (!current) return prev;
+      return {
+        ...prev,
+        [selectedDevice.id]: { ...current, applied: true },
+      };
+    });
+    setBannerNotice({
+      type: 'info',
+      text: `Se aplicaron ${actions.length} acuerdos consensuados entre ambas inteligencias.`,
+    });
+  }
+
+  function handleChangeTransport(deviceId: string, transport: DeviceTransport) {
+    setDevices((prev) =>
+      prev.map((d) => (d.id === deviceId ? { ...d, transport, lastSyncAt: nowTime() } : d))
+    );
+  }
+
+  function handleAssignDelegatedAI(deviceId: string, aiName: string, persona: string) {
+    const target = devices.find((d) => d.id === deviceId);
+    if (!target) return;
+
+    setDevices((prev) =>
+      prev.map((d) =>
+        d.id === deviceId
+          ? {
+              ...d,
+              hasInstalledAI: true,
+              aiProfile: {
+                name: aiName,
+                engine: 'IA Delegada (Puente NexoBLE)',
+                capabilities: [
+                  'Coordinación inteligente de parámetros del dispositivo',
+                  'Intercambio de ideas y acuerdos con Nexo IA',
+                  'Adaptación contextual según actividad y horario',
+                ],
+                persona,
+              },
+              lastSyncAt: nowTime(),
+            }
+          : d
+      )
+    );
+
+    if (target.bridgeCode) {
+      const hostToken = bridgeHostTokensRef.current.get(target.bridgeCode);
+      if (hostToken) {
+        void fetch('/api/bridge/push', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-bridge-host-token': hostToken,
+          },
+          body: JSON.stringify({
+            code: target.bridgeCode,
+            attachAI: {
+              hasInstalledAI: true,
+              aiName,
+            },
+          }),
+        });
+      }
+    }
+
+    appendLog({
+      direction: 'AI_SYNC',
+      deviceId,
+      deviceName: target.name,
+      characteristic: target.bridgeCode ? `Internet Bridge (${target.bridgeCode})` : 'IA Delegada',
+      payload: 'AI_ATTACH',
+      summary: `Se asignó "${aiName}" como IA delegada para ${target.name}`,
+    });
+
+    setBannerNotice({
+      type: 'info',
+      text: `Se asignó "${aiName}" a ${target.name}. Ya puedes dialogar con su inteligencia.`,
+    });
+  }
+
+  if (remoteModeOpen) {
+    return (
+      <RemoteBridgeView
+        initialCode={remoteModeCode}
+        onExitRemoteMode={() => {
+          try {
+            const raw = localStorage.getItem('nexoble_remote_session_v1');
+            if (raw) {
+              const parsed = JSON.parse(raw) as Record<string, unknown>;
+              localStorage.setItem(
+                'nexoble_remote_session_v1',
+                JSON.stringify({ ...parsed, autoReconnect: false })
+              );
+            }
+          } catch {
+            // Ignorar storage inválido
+          }
+          setRemoteModeOpen(false);
+          setRemoteModeCode('');
+          if (typeof window !== 'undefined' && window.location.search.includes('remote=')) {
+            window.history.replaceState({}, '', window.location.pathname);
+          }
+        }}
+      />
+    );
+  }
+
+  const navItems: { id: ActiveTab; label: string }[] = [
+    { id: 'devices', label: 'Dispositivos' },
+    { id: 'dialogue', label: 'Diálogo IA ↔ IA' },
+    { id: 'control', label: 'Control IA' },
+    { id: 'logs', label: 'Actividad' },
+  ];
+
+  return (
+    <div className="min-h-screen flex flex-col text-slate-100">
+      {/* Top Bar Contract: exactamente 3 zonas separadas por gap-8 */}
+      <header className="sticky top-0 z-30 bg-[#0c0f16]/90 backdrop-blur-md border-b border-white/[0.08] px-6 py-3.5 flex items-center justify-between gap-8">
+        <a
+          href="#top"
+          onClick={(e) => {
+            e.preventDefault();
+            setActiveTab('devices');
+          }}
+          className="font-display text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-sm"
+        >
+          NexoBLE
+        </a>
+
+        <nav className="hidden md:flex items-center gap-7" aria-label="Navegación principal">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveTab(item.id)}
+              className={`text-sm font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer pb-1 border-b-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-t-sm ${
+                activeTab === item.id
+                  ? 'text-white border-blue-500'
+                  : item.id === 'dialogue'
+                    ? 'text-blue-300 border-transparent hover:text-white'
+                    : 'text-slate-400 border-transparent hover:text-slate-100'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="shrink-0">
+          <button
+            type="button"
+            onClick={() => setPairModalOpen(true)}
+            className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-500 transition-colors duration-150 shadow-sm shadow-blue-950/50 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+          >
+            Vincular equipo
+          </button>
+        </div>
+      </header>
+
+      {/* Navegación compacta para pantallas pequeñas */}
+      <div className="md:hidden bg-[#0c0f16] border-b border-white/[0.08] px-4 py-2 flex items-center gap-2 overflow-x-auto">
+        {navItems.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setActiveTab(item.id)}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer ${
+              activeTab === item.id
+                ? 'bg-blue-600 text-white'
+                : item.id === 'dialogue'
+                  ? 'text-blue-200 bg-blue-950/40 border border-blue-800/60 hover:bg-blue-900/40'
+                  : 'text-slate-300 bg-white/[0.04] hover:bg-white/[0.08]'
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex-1 flex flex-col lg:flex-row min-h-0">
+        <DeviceSidebar
+          devices={devices}
+          selectedDeviceId={selectedDevice?.id || ''}
+          onSelectDevice={(id) => setSelectedDeviceId(id)}
+          onToggleConnection={handleToggleConnection}
+          onRemoveDevice={handleRemoveDevice}
+          onOpenPairModal={() => setPairModalOpen(true)}
+        />
+
+        <main className="flex-1 min-w-0 p-6 lg:p-8 max-w-6xl w-full mx-auto space-y-6">
+          {bannerNotice && (
+            <div
+              className={`px-4 py-3 rounded-xl border text-sm flex items-center justify-between gap-4 ${
+                bannerNotice.type === 'error'
+                  ? 'bg-rose-950/50 border-rose-800/70 text-rose-200'
+                  : 'bg-blue-950/40 border-blue-800/70 text-blue-100'
+              }`}
+            >
+              <span>{bannerNotice.text}</span>
+              <button
+                type="button"
+                onClick={() => setBannerNotice(null)}
+                className="text-xs font-medium underline shrink-0 cursor-pointer"
+              >
+                Ocultar
+              </button>
+            </div>
+          )}
+
+          {(activeTab === 'devices' || activeTab === 'dialogue') && !selectedDevice && (
+            <section className="bg-[#0e1219] border border-white/[0.08] rounded-xl overflow-hidden shadow-xl shadow-black/25">
+              <div className="p-6 sm:px-8 sm:py-9 text-left space-y-4 bg-gradient-to-b from-white/[0.03] to-transparent">
+                <p className="text-xs font-medium tracking-wider uppercase text-blue-400">
+                  Diálogo entre inteligencias y control inteligente
+                </p>
+                <h1 className="font-editorial text-white text-2xl sm:text-3xl font-semibold leading-[1.18]">
+                  Conecta tus dispositivos y escucha conversar a sus inteligencias
+                </h1>
+                <p className="text-sm text-slate-300 leading-relaxed text-justify">
+                  NexoBLE solo interactúa con los equipos propios que tú autorices por Bluetooth o código privado por
+                  Internet, para que sus inteligencias artificiales intercambien ideas en voz alta y puedas controlarlos
+                  fácilmente.
+                </p>
+                <div className="flex flex-wrap items-center justify-start gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setPairModalOpen(true)}
+                    className="px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors duration-150 shadow-sm shadow-blue-950/60 cursor-pointer whitespace-nowrap"
+                  >
+                    Vincular mi TV o celular ahora
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRemoteModeCode('');
+                      setRemoteModeOpen(true);
+                    }}
+                    className="px-5 py-2.5 text-sm font-medium text-slate-200 bg-[#090c11] hover:bg-white/[0.06] border border-white/[0.12] rounded-lg transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                  >
+                    Entrar en Modo Receptor
+                  </button>
+                </div>
+              </div>
+
+              <div className="border-t border-white/[0.08] bg-gradient-to-r from-blue-950/45 via-[#0f1624] to-[#0b0f18] p-6 sm:px-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div className="space-y-1.5 flex-1">
+                  <p className="text-xs font-medium uppercase tracking-wider text-blue-300">
+                    Experiencia principal · Diálogo IA ↔ IA con audio
+                  </p>
+                  <h2 className="font-display text-lg font-semibold text-white">
+                    Dos inteligencias artificiales conversando y opinando en voz alta
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed text-justify">
+                    Propón cualquier tema y deja que la IA de NexoBLE dialogue con la IA del dispositivo vinculado. Se
+                    escuchan automáticamente con dos voces distintas y pueden proponer acuerdos listos para aplicar.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPairModalOpen(true)}
+                  className="px-4 py-2 text-xs font-semibold text-white bg-blue-600/90 hover:bg-blue-500 rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer self-start md:self-center"
+                >
+                  Vincular para dialogar
+                </button>
+              </div>
+
+              <div className="border-t border-white/[0.07] bg-[#0a0d13] p-6 sm:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                <div className="space-y-1.5 flex-1">
+                  <p className="text-xs font-medium text-slate-400">Respaldo · Actividad</p>
+                  <h2 className="font-display text-sm font-semibold text-slate-100">
+                    Historial claro de cada cambio realizado
+                  </h2>
+                  <p className="text-xs text-slate-400 leading-relaxed text-justify">
+                    Consulta de forma simple qué ajustes se enviaron, qué respuestas llegaron y en qué horario ocurrió
+                    cada intercambio.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('logs')}
+                  className="text-xs font-medium text-slate-400 hover:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center"
+                >
+                  Ver actividad →
+                </button>
+              </div>
+            </section>
+          )}
+
+          {activeTab === 'devices' && selectedDevice && (
+            <DeviceHardwarePanel
+              device={selectedDevice}
+              onUpdateState={(id, changes, label) => void applyStateChanges(id, changes, label)}
+              onToggleConnection={(id) => void handleToggleConnection(id)}
+              onRemoveDevice={handleRemoveDevice}
+              onRunAutonomous={() => void handleRunAutonomous()}
+              onOpenDialogue={() => setActiveTab('dialogue')}
+              onOpenControl={() => setActiveTab('control')}
+              onAssignDelegatedAI={handleAssignDelegatedAI}
+              isOptimizing={isOptimizing}
+            />
+          )}
+
+          {activeTab === 'control' && (
+            <AICommandPanel
+              devices={devices}
+              messages={messages}
+              isSending={isSendingCommand}
+              isOptimizing={isOptimizing}
+              autoOptimizeEnabled={autoOptimizeEnabled}
+              userActivity={userActivity}
+              onChangeActivity={setUserActivity}
+              onToggleAutoOptimize={() => setAutoOptimizeEnabled((v) => !v)}
+              onSendCommand={handleSendCommand}
+              onRunAutonomous={handleRunAutonomous}
+              onApplySuggestion={handleApplySuggestion}
+              onRevertMessage={handleRevertMessage}
+              onClearMessages={() => setMessages([])}
+            />
+          )}
+
+          {activeTab === 'dialogue' && selectedDevice && (
+            <AIDialoguePanel
+              devices={devices}
+              selectedDevice={selectedDevice}
+              onSelectDevice={(id) => setSelectedDeviceId(id)}
+              onChangeTransport={handleChangeTransport}
+              onAssignDelegatedAI={handleAssignDelegatedAI}
+              session={dialogues[selectedDevice.id] || null}
+              isDialoguing={isDialoguing}
+              onStartDialogue={handleStartDialogue}
+              onApplyConsensus={(acts) => void handleApplyConsensus(acts)}
+              onClearDialogue={(deviceId) => {
+                setDialogues((prev) => {
+                  const next = { ...prev };
+                  delete next[deviceId];
+                  return next;
+                });
+              }}
+              onSwitchToControl={() => setActiveTab('control')}
+            />
+          )}
+
+          {activeTab === 'logs' && (
+            <GattLogTable logs={logs} onClearLogs={() => setLogs([])} />
+          )}
+        </main>
+      </div>
+
+      <BluetoothPairModal
+        isOpen={pairModalOpen}
+        onClose={() => setPairModalOpen(false)}
+        onScanPhysicalBLE={handleScanPhysicalBLE}
+        onConnectClassicSerial={handleConnectClassicSerial}
+        onAddVirtualDevice={handleAddVirtualDevice}
+        onOpenSelfAsRemote={(code) => {
+          setRemoteModeCode(code);
+          setRemoteModeOpen(true);
+        }}
+      />
+
+      <OfflineIndicator />
+    </div>
+  );
+}
