@@ -10,12 +10,14 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { PlansModal, VoiceQuotaStatus } from './components/PlansModal';
 import { RemoteBridgeView } from './components/RemoteBridgeView';
 import { MiniDialogueBots } from './components/MiniDialogueBots';
+import { JustifiedHeadline } from './components/JustifiedHeadline';
 import { LanguageSelector, useI18n } from './i18n/I18nContext';
 import {
   ADMIN_EMAIL,
   FREE_DAILY_VOICE_LIMIT,
   UserProfile,
   auth,
+  consumeRedirectSignInResult,
   consumeUserVoiceCredit,
   getOrCreateUserProfile,
   getOrCreateVisitorId,
@@ -206,6 +208,12 @@ function NexoBleApp() {
     voiceCredits: 0,
   });
   const [fatalFirestoreError, setFatalFirestoreError] = useState<Error | null>(null);
+  const [isOwnerExcluded, setIsOwnerExcluded] = useState<boolean>(() => isOwnerVisitExcluded());
+
+  const handleToggleOwnerExcluded = useCallback((excluded: boolean) => {
+    markOwnerDeviceExcluded(excluded);
+    setIsOwnerExcluded(excluded);
+  }, []);
 
   if (fatalFirestoreError) {
     throw fatalFirestoreError;
@@ -237,7 +245,7 @@ function NexoBleApp() {
           const prof = await getOrCreateUserProfile(target);
           setUserProfile(prof);
         } catch (err) {
-          setFatalFirestoreError(err instanceof Error ? err : new Error(String(err)));
+          console.warn('No se pudo sincronizar el perfil en Firestore:', err);
         }
       } else {
         setUserProfile(null);
@@ -266,30 +274,83 @@ function NexoBleApp() {
   );
 
   useEffect(() => {
-    let visitChecked = false;
+    let cancelled = false;
+
+    // Detectar parámetro de exclusión en URL (?exclude=1 o ?excluir_visitas=1)
+    if (typeof window !== 'undefined') {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (
+          params.get('exclude') === '1' ||
+          params.get('excluir_visitas') === '1' ||
+          params.get('owner') === '1' ||
+          params.get('admin') === '1'
+        ) {
+          markOwnerDeviceExcluded(true);
+          setIsOwnerExcluded(true);
+          params.delete('exclude');
+          params.delete('excluir_visitas');
+          params.delete('owner');
+          params.delete('admin');
+          const newSearch = params.toString();
+          const newUrl =
+            window.location.pathname + (newSearch ? `?${newSearch}` : '') + window.location.hash;
+          window.history.replaceState({}, '', newUrl);
+        }
+      } catch {
+        // Ignorar si URL parsing falla
+      }
+    }
+
+    async function initVisitsAndAuth() {
+      // Completar posible flujo redirect de Google si fue usado en móvil/PWA
+      await consumeRedirectSignInResult();
+
+      // Esperar a que Firebase Auth restaure credenciales persistidas
+      try {
+        if (typeof auth.authStateReady === 'function') {
+          await auth.authStateReady();
+        }
+      } catch {
+        // Fallback silencioso
+      }
+
+      if (cancelled) return;
+
+      const current = auth.currentUser;
+      const isAdminUser = Boolean(current?.email && current.email.toLowerCase() === ADMIN_EMAIL);
+      if (isAdminUser) {
+        markOwnerDeviceExcluded(true);
+        setIsOwnerExcluded(true);
+      }
+
+      const skip = isAdminUser || isOwnerVisitExcluded();
+      try {
+        const count = await recordSiteVisitOnce(skip);
+        if (!cancelled && count !== null) {
+          setTotalVisits(count);
+        }
+      } catch (err) {
+        console.warn('No se pudo consultar/registrar el contador de visitas:', err);
+      }
+    }
+
+    void initVisitsAndAuth();
 
     const unsub = onAuthStateChanged(auth, (u) => {
       const isAdminUser = Boolean(u?.email && u.email.toLowerCase() === ADMIN_EMAIL);
       if (isAdminUser) {
         markOwnerDeviceExcluded(true);
+        setIsOwnerExcluded(true);
       }
-
-      if (!visitChecked) {
-        visitChecked = true;
-        const skip = isAdminUser || isOwnerVisitExcluded();
-        recordSiteVisitOnce(skip)
-          .then((count) => {
-            if (count !== null) setTotalVisits(count);
-          })
-          .catch((err) => {
-            setFatalFirestoreError(err instanceof Error ? err : new Error(String(err)));
-          });
-      }
-
       setAuthUser(u);
       void refreshQuotaAndProfile(u);
     });
-    return () => unsub();
+
+    return () => {
+      cancelled = true;
+      unsub();
+    };
   }, [refreshQuotaAndProfile]);
 
   useEffect(() => {
@@ -1433,9 +1494,10 @@ function NexoBleApp() {
                     <p className="text-xs font-medium tracking-wider uppercase text-blue-400">
                       {dict.hero.eyebrow}
                     </p>
-                    <h1 className="font-editorial text-white text-2xl sm:text-3xl font-semibold leading-[1.18]">
-                      {dict.hero.title}
-                    </h1>
+                    <JustifiedHeadline
+                      text={dict.hero.title}
+                      className="font-editorial text-white text-2xl sm:text-3xl font-semibold leading-[1.18]"
+                    />
                   </div>
                   <div className="shrink-0 self-start sm:self-center">
                     <MiniDialogueBots onInteract={() => setPairModalOpen(true)} />
@@ -1466,13 +1528,15 @@ function NexoBleApp() {
               </div>
 
               <div className="border-t border-white/[0.08] bg-gradient-to-r from-blue-950/45 via-[#0f1624] to-[#0b0f18] p-6 sm:px-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div className="space-y-1.5 flex-1">
+                <div className="space-y-1.5 flex-1 min-w-0">
                   <p className="text-xs font-medium uppercase tracking-wider text-blue-300">
                     {dict.hero.dialogueEyebrow}
                   </p>
-                  <h2 className="font-display text-lg font-semibold text-white">
-                    {dict.hero.dialogueTitle}
-                  </h2>
+                  <JustifiedHeadline
+                    as="h2"
+                    text={dict.hero.dialogueTitle}
+                    className="font-display text-lg font-semibold text-white"
+                  />
                   <p className="text-xs sm:text-sm text-slate-300 leading-relaxed text-justify">
                     {dict.hero.dialogueBody}
                   </p>
@@ -1487,11 +1551,13 @@ function NexoBleApp() {
               </div>
 
               <div className="border-t border-white/[0.07] bg-[#0a0d13] p-6 sm:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-                <div className="space-y-1.5 flex-1">
+                <div className="space-y-1.5 flex-1 min-w-0">
                   <p className="text-xs font-medium text-slate-400">{dict.hero.logsEyebrow}</p>
-                  <h2 className="font-display text-sm font-semibold text-slate-100">
-                    {dict.hero.logsTitle}
-                  </h2>
+                  <JustifiedHeadline
+                    as="h2"
+                    text={dict.hero.logsTitle}
+                    className="font-display text-[15px] sm:text-base font-semibold text-slate-100"
+                  />
                   <p className="text-xs text-slate-400 leading-relaxed text-justify">
                     {dict.hero.logsBody}
                   </p>
@@ -1574,11 +1640,19 @@ function NexoBleApp() {
       <footer className="border-t border-white/[0.07] bg-[#0a0d13] px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-400">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span>{dict.footer.tagline}</span>
-          <span>
-            {dict.footer.visitsLabel}{' '}
+          <span className="inline-flex items-center gap-1.5">
+            <span>{dict.footer.visitsLabel}</span>
             <strong className="text-slate-200 font-mono">
               {totalVisits !== null ? totalVisits.toLocaleString(locale) : '—'}
             </strong>
+            {isOwnerExcluded && (
+              <span
+                className="text-[10px] text-emerald-400 font-medium px-1.5 py-0.5 rounded bg-emerald-950/60 border border-emerald-500/30 tracking-tight"
+                title={dict.plans.adminExcluded}
+              >
+                {dict.footer.excludedBadge}
+              </span>
+            )}
           </span>
           {showFooterContact ? (
             <span className="inline-flex items-center gap-2">
@@ -1646,6 +1720,8 @@ function NexoBleApp() {
         profile={userProfile}
         voiceQuota={voiceQuota}
         totalVisits={totalVisits}
+        isOwnerExcluded={isOwnerExcluded}
+        onToggleOwnerExcluded={handleToggleOwnerExcluded}
         getAuthHeaders={() => getAuthHeaders()}
         onRefreshQuotaAndProfile={() => refreshQuotaAndProfile(authUser)}
       />

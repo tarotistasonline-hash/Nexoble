@@ -49,7 +49,7 @@ const es = {
   },
   hero: {
     eyebrow: 'Diálogo entre inteligencias y control inteligente',
-    title: 'Conecta tus dispositivos y escucha conversar a sus inteligencias',
+    title: 'Conecta tus dispositivos y escucha dialogar a sus inteligencias',
     subtitle:
       'NexoBLE solo interactúa con los equipos propios que tú autorices por Bluetooth o código privado por Internet, para que sus inteligencias artificiales intercambien ideas en voz alta y puedas controlarlos fácilmente.',
     pairCta: 'Vincular mi TV o celular ahora',
@@ -68,6 +68,7 @@ const es = {
   footer: {
     tagline: 'NexoBLE · Bluetooth e Internet seguro',
     visitsLabel: 'Visitas registradas:',
+    excludedBadge: 'Tus visitas excluidas',
     contactBtn: 'Comunícate',
     hideContact: '(Ocultar)',
     voiceUnlimited: 'Voz IA ↔ IA: Ilimitada',
@@ -579,6 +580,12 @@ const es = {
     adminTitle: 'Administración del titular',
     adminExcluded: 'Tus visitas desde este navegador están excluidas del contador.',
     adminCounting: 'Este navegador está contando visitas.',
+    adminToggleExclude: 'Excluir este navegador',
+    adminToggleInclude: 'Incluir este navegador',
+    adminMultiDeviceTip:
+      '¿Pruebas desde tu celular u otro dispositivo? Ábrelo añadiendo ?exclude=1 al final de la dirección para excluirlo también sin iniciar sesión.',
+    adminCopyExcludeLink: 'Copiar enlace con exclusión',
+    adminLinkCopied: '¡Enlace copiado!',
     totalVisits: 'Visitas totales:',
     accountsCount: '{count} cuentas',
     autoActiveLabel: 'Activación automática activa ({providers}).',
@@ -675,6 +682,7 @@ const en: TranslationDict = {
   footer: {
     tagline: 'NexoBLE · Secure Bluetooth & Internet Bridge',
     visitsLabel: 'Recorded visits:',
+    excludedBadge: 'Your visits excluded',
     contactBtn: 'Contact us',
     hideContact: '(Hide)',
     voiceUnlimited: 'AI ↔ AI Voice: Unlimited',
@@ -1179,6 +1187,12 @@ const en: TranslationDict = {
     adminTitle: 'Owner Administration',
     adminExcluded: 'Your visits from this browser are excluded from the counter.',
     adminCounting: 'This browser is currently counting visits.',
+    adminToggleExclude: 'Exclude this browser',
+    adminToggleInclude: 'Include this browser',
+    adminMultiDeviceTip:
+      'Testing from your phone or another device? Open the URL with ?exclude=1 added to the end to exclude it automatically without signing in.',
+    adminCopyExcludeLink: 'Copy link with exclusion',
+    adminLinkCopied: 'Link copied to clipboard!',
     totalVisits: 'Total visits:',
     accountsCount: '{count} accounts',
     autoActiveLabel: 'Automatic activation active ({providers}).',
@@ -1254,7 +1268,7 @@ const pt: TranslationDict = {
   },
   hero: {
     eyebrow: 'Diálogo entre inteligências e controle inteligente',
-    title: 'Conecte seus dispositivos e ouça suas inteligências conversarem',
+    title: 'Conecte seus dispositivos e ouça suas inteligências dialogarem',
     subtitle:
       'O NexoBLE interage apenas com os aparelhos seus que você autorizar por Bluetooth ou código privado pela Internet, para que suas inteligências artificiais troquem ideias em voz alta e você possa controlá-los facilmente.',
     pairCta: 'Vincular minha TV ou celular agora',
@@ -1273,6 +1287,7 @@ const pt: TranslationDict = {
   footer: {
     tagline: 'NexoBLE · Bluetooth e Internet seguros',
     visitsLabel: 'Visitas registradas:',
+    excludedBadge: 'Suas visitas excluídas',
     contactBtn: 'Fale conosco',
     hideContact: '(Ocultar)',
     voiceUnlimited: 'Voz IA ↔ IA: Ilimitada',
@@ -1781,6 +1796,12 @@ const pt: TranslationDict = {
     adminTitle: 'Administração do titular',
     adminExcluded: 'Suas visitas neste navegador estão excluídas do contador.',
     adminCounting: 'Este navegador está contabilizando visitas.',
+    adminToggleExclude: 'Excluir este navegador',
+    adminToggleInclude: 'Incluir este navegador',
+    adminMultiDeviceTip:
+      'Testando no celular ou em outro aparelho? Abra o link adicionando ?exclude=1 ao final do endereço para excluí-lo sem fazer login.',
+    adminCopyExcludeLink: 'Copiar link com exclusão',
+    adminLinkCopied: 'Link copiado!',
     totalVisits: 'Visitas totais:',
     accountsCount: '{count} contas',
     autoActiveLabel: 'Ativação automática ativa ({providers}).',
@@ -1875,6 +1896,7 @@ const fr: TranslationDict = {
   footer: {
     tagline: 'NexoBLE · Pont Bluetooth & Internet sécurisé',
     visitsLabel: 'Visites enregistrées :',
+    excludedBadge: 'Vos visites exclues',
     contactBtn: 'Contact',
     hideContact: '(Masquer)',
     voiceUnlimited: 'Voix IA ↔ IA : Illimitée',
@@ -2383,6 +2405,12 @@ const fr: TranslationDict = {
     adminTitle: 'Administration du propriétaire',
     adminExcluded: 'Vos visites depuis ce navigateur sont exclues du compteur.',
     adminCounting: 'Ce navigateur comptabilise actuellement les visites.',
+    adminToggleExclude: 'Exclure ce navigateur',
+    adminToggleInclude: 'Inclure ce navigateur',
+    adminMultiDeviceTip:
+      'Vous testez sur mobile ou sur un autre appareil ? Ouvrez l’adresse en ajoutant ?exclude=1 à la fin pour l’exclure sans connexion.',
+    adminCopyExcludeLink: 'Copier le lien avec exclusion',
+    adminLinkCopied: 'Lien copié !',
     totalVisits: 'Visites totales :',
     accountsCount: '{count} comptes',
     autoActiveLabel: 'Activation automatique active ({providers}).',
@@ -2476,6 +2504,7 @@ const zh: TranslationDict = {
   footer: {
     tagline: 'NexoBLE · 安全蓝牙与网络桥接',
     visitsLabel: '访问次数：',
+    excludedBadge: '已排除您的访问',
     contactBtn: '联系我们',
     hideContact: '（隐藏）',
     voiceUnlimited: 'AI ↔ AI 语音：无限次',
@@ -2958,6 +2987,12 @@ const zh: TranslationDict = {
     adminTitle: '所有者管理面板',
     adminExcluded: '您当前浏览器产生的访问已从计数器中排除。',
     adminCounting: '当前浏览器正在计入访问统计。',
+    adminToggleExclude: '在此浏览器排除访问',
+    adminToggleInclude: '在此浏览器计入访问',
+    adminMultiDeviceTip:
+      '在手机或其它设备上测试？只需在应用网址末尾加上 ?exclude=1 打开，即可免登录自动排除访问。',
+    adminCopyExcludeLink: '复制免计入访问链接',
+    adminLinkCopied: '链接已复制！',
     totalVisits: '总访问量：',
     accountsCount: '{count} 个账户',
     autoActiveLabel: '自动激活已启用（{providers}）。',

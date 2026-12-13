@@ -3,7 +3,9 @@ import {
   GoogleAuthProvider,
   User,
   getAuth,
+  getRedirectResult,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
 } from 'firebase/auth';
 import {
@@ -136,52 +138,123 @@ export function getOrCreateVisitorId(): string {
   }
 }
 
+export function isInsideIframe(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+}
+
+export async function consumeRedirectSignInResult() {
+  try {
+    return await getRedirectResult(auth);
+  } catch (err) {
+    console.warn('Redirect sign-in check:', err);
+    return null;
+  }
+}
+
 export async function signInWithGoogle() {
-  return signInWithPopup(auth, googleProvider);
+  try {
+    return await signInWithPopup(auth, googleProvider);
+  } catch (err: unknown) {
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code)
+        : '';
+    const canRedirect = !isInsideIframe();
+    if (
+      canRedirect &&
+      (code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment')
+    ) {
+      await signInWithRedirect(auth, googleProvider);
+      return null;
+    }
+    throw err;
+  }
 }
 
 export async function signOutUser() {
   return signOut(auth);
 }
 
-const OWNER_DEVICE_KEY = 'nexoble_owner_device_excluded';
+const OWNER_DEVICE_KEY = 'nexoble_owner_device_excluded_v2';
+const OWNER_LEGACY_KEY = 'nexoble_owner_device_excluded';
+const OWNER_COOKIE_NAME = 'nexoble_owner_excluded';
+const SESSION_VISIT_KEY = 'nexoble_visit_counted_v2';
+const LOCAL_VISIT_DATE_KEY = 'nexoble_last_visit_date_v2';
 
 export function isOwnerVisitExcluded(): boolean {
   if (auth.currentUser?.email?.toLowerCase() === ADMIN_EMAIL) {
     return true;
   }
-  try {
-    return localStorage.getItem(OWNER_DEVICE_KEY) === '1';
-  } catch {
-    return false;
+  if (typeof window !== 'undefined') {
+    try {
+      if (
+        localStorage.getItem(OWNER_DEVICE_KEY) === '1' ||
+        localStorage.getItem(OWNER_LEGACY_KEY) === '1'
+      ) {
+        return true;
+      }
+      if (
+        sessionStorage.getItem(OWNER_DEVICE_KEY) === '1' ||
+        sessionStorage.getItem(OWNER_LEGACY_KEY) === '1'
+      ) {
+        return true;
+      }
+      if (document.cookie && document.cookie.includes(`${OWNER_COOKIE_NAME}=1`)) {
+        return true;
+      }
+    } catch {
+      // Storage access blocked or restricted
+    }
   }
+  return false;
 }
 
 export function markOwnerDeviceExcluded(excluded: boolean): void {
+  if (typeof window === 'undefined') return;
   try {
     if (excluded) {
       localStorage.setItem(OWNER_DEVICE_KEY, '1');
+      localStorage.setItem(OWNER_LEGACY_KEY, '1');
+      sessionStorage.setItem(OWNER_DEVICE_KEY, '1');
+      sessionStorage.setItem(OWNER_LEGACY_KEY, '1');
+      document.cookie = `${OWNER_COOKIE_NAME}=1; path=/; max-age=315360000; SameSite=Lax`;
     } else {
       localStorage.removeItem(OWNER_DEVICE_KEY);
+      localStorage.removeItem(OWNER_LEGACY_KEY);
+      sessionStorage.removeItem(OWNER_DEVICE_KEY);
+      sessionStorage.removeItem(OWNER_LEGACY_KEY);
+      document.cookie = `${OWNER_COOKIE_NAME}=0; path=/; max-age=0; SameSite=Lax`;
     }
   } catch {
-    // Ignorar si localStorage está restringido
+    // Storage access blocked or restricted
   }
 }
 
 export async function recordSiteVisitOnce(skipIncrement = false): Promise<number | null> {
   const path = 'stats/site';
   const statsRef = doc(db, 'stats', 'site');
-  const sessionKey = 'nexoble_visit_counted';
+  const today = getTodayDateString();
 
   let alreadyCounted = false;
   try {
-    alreadyCounted = sessionStorage.getItem(sessionKey) === '1';
+    const sessionCounted =
+      sessionStorage.getItem(SESSION_VISIT_KEY) === '1' ||
+      sessionStorage.getItem('nexoble_visit_counted') === '1';
+    const localLastDate = localStorage.getItem(LOCAL_VISIT_DATE_KEY);
+    alreadyCounted = sessionCounted || localLastDate === today;
   } catch {
     alreadyCounted = false;
   }
 
-  if (alreadyCounted || skipIncrement || isOwnerVisitExcluded()) {
+  const isExcluded = skipIncrement || isOwnerVisitExcluded();
+
+  if (alreadyCounted || isExcluded) {
     try {
       const snap = await getDoc(statsRef);
       if (snap.exists()) {
@@ -215,9 +288,11 @@ export async function recordSiteVisitOnce(skipIncrement = false): Promise<number
     });
 
     try {
-      sessionStorage.setItem(sessionKey, '1');
+      sessionStorage.setItem(SESSION_VISIT_KEY, '1');
+      sessionStorage.setItem('nexoble_visit_counted', '1');
+      localStorage.setItem(LOCAL_VISIT_DATE_KEY, today);
     } catch {
-      // Ignorar si sessionStorage está restringido
+      // Ignorar si el storage está restringido
     }
     return totalVisits;
   } catch (error) {
@@ -226,7 +301,7 @@ export async function recordSiteVisitOnce(skipIncrement = false): Promise<number
   }
 }
 
-export async function getOrCreateUserProfile(user: User): Promise<UserProfile> {
+export async function getOrCreateUserProfile(user: User): Promise<UserProfile | null> {
   const path = `users/${user.uid}`;
   const userRef = doc(db, 'users', user.uid);
   const today = getTodayDateString();
@@ -235,6 +310,7 @@ export async function getOrCreateUserProfile(user: User): Promise<UserProfile> {
   try {
     snap = await getDoc(userRef);
   } catch (error) {
+    if (isOfflineNetworkError(error)) return null;
     handleFirestoreError(error, OperationType.GET, path);
   }
 
@@ -264,6 +340,7 @@ export async function getOrCreateUserProfile(user: User): Promise<UserProfile> {
     const createdSnap = await getDoc(userRef);
     return (createdSnap.exists() ? createdSnap.data() : initialProfile) as UserProfile;
   } catch (error) {
+    if (isOfflineNetworkError(error)) return null;
     handleFirestoreError(error, OperationType.CREATE, path);
   }
 }

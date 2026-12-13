@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
-import { Check, Crown, LogIn, LogOut, ShieldCheck, Users, Volume2, X } from 'lucide-react';
+import { Check, Copy, Crown, ExternalLink, LogIn, LogOut, ShieldCheck, Users, Volume2, X } from 'lucide-react';
 import {
   ADMIN_EMAIL,
   FREE_DAILY_VOICE_LIMIT,
@@ -11,7 +11,9 @@ import {
   adminSavePaymentSettings,
   adminUpdateUserPlan,
   getPaymentSettings,
+  isInsideIframe,
   isOwnerVisitExcluded,
+  markOwnerDeviceExcluded,
   signInWithGoogle,
   signOutUser,
 } from '../services/firebase';
@@ -34,6 +36,8 @@ interface PlansModalProps {
   profile: UserProfile | null;
   voiceQuota: VoiceQuotaStatus;
   totalVisits: number | null;
+  isOwnerExcluded?: boolean;
+  onToggleOwnerExcluded?: (excluded: boolean) => void;
   getAuthHeaders: () => Promise<Record<string, string>>;
   onRefreshQuotaAndProfile: () => Promise<void>;
 }
@@ -57,10 +61,14 @@ export function PlansModal({
   profile,
   voiceQuota,
   totalVisits,
+  isOwnerExcluded,
+  onToggleOwnerExcluded,
   getAuthHeaders,
   onRefreshQuotaAndProfile,
 }: PlansModalProps) {
   const { dict, locale, fmt } = useI18n();
+  const [excludeCopied, setExcludeCopied] = useState(false);
+  const effectiveExcluded = isOwnerExcluded ?? isOwnerVisitExcluded();
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [adminUsers, setAdminUsers] = useState<UserProfile[]>([]);
@@ -164,9 +172,31 @@ export function PlansModal({
     try {
       await signInWithGoogle();
     } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code)
+          : '';
       const msg = err instanceof Error ? err.message : '';
-      if (!msg.includes('popup-closed-by-user')) {
-        setAuthError(dict.plans.authError);
+      if (code === 'auth/popup-closed-by-user' || msg.includes('popup-closed-by-user')) {
+        return;
+      }
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/cancelled-popup-request' ||
+        msg.includes('popup-blocked')
+      ) {
+        setAuthError(
+          `${dict.plans.authError} (El navegador bloqueó la ventana emergente de Google. Permite ventanas emergentes o abre NexoBLE en una pestaña nueva.)`
+        );
+      } else if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
+        setAuthError(
+          `${dict.plans.authError} (Dominio no autorizado en Firebase Auth: ${host})`
+        );
+      } else if (code === 'auth/network-request-failed') {
+        setAuthError(`${dict.plans.authError} (Sin conexión estable con Google.)`);
+      } else {
+        setAuthError(code ? `${dict.plans.authError} (${code})` : dict.plans.authError);
       }
     } finally {
       setAuthBusy(false);
@@ -333,8 +363,19 @@ export function PlansModal({
           </div>
 
           {authError && (
-            <div className="px-4 py-2.5 text-xs text-rose-200 bg-rose-950/50 border border-rose-800/70 rounded-lg">
-              {authError}
+            <div className="px-4 py-2.5 text-xs text-rose-200 bg-rose-950/50 border border-rose-800/70 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span>{authError}</span>
+              {isInsideIframe() && typeof window !== 'undefined' && (
+                <a
+                  href={window.location.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-blue-300 hover:text-blue-200 underline shrink-0"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Abrir en pestaña nueva</span>
+                </a>
+              )}
             </div>
           )}
 
@@ -586,22 +627,76 @@ export function PlansModal({
                       {dict.plans.adminTitle}
                     </h3>
                     <p className="text-[11px] text-slate-400">
-                      {isOwnerVisitExcluded() ? dict.plans.adminExcluded : dict.plans.adminCounting}
+                      {effectiveExcluded ? dict.plans.adminExcluded : dict.plans.adminCounting}
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-4 text-xs text-slate-300">
-                  <span>
-                    {dict.plans.totalVisits}{' '}
-                    <strong className="text-white font-mono">
-                      {totalVisits !== null ? totalVisits.toLocaleString(locale) : '—'}
-                    </strong>
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Users className="w-3.5 h-3.5 text-slate-400" />
-                    {fmt(dict.plans.accountsCount, { count: adminUsers.length })}
-                  </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !effectiveExcluded;
+                      markOwnerDeviceExcluded(next);
+                      onToggleOwnerExcluded?.(next);
+                    }}
+                    className={`px-2.5 py-1 text-[11px] font-medium rounded border cursor-pointer transition-colors ${
+                      effectiveExcluded
+                        ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/60'
+                        : 'bg-amber-950/60 border-amber-500/40 text-amber-300 hover:bg-amber-900/60'
+                    }`}
+                  >
+                    {effectiveExcluded ? `✓ ${dict.plans.adminToggleInclude}` : dict.plans.adminToggleExclude}
+                  </button>
+                  <div className="flex items-center gap-4 text-xs text-slate-300">
+                    <span>
+                      {dict.plans.totalVisits}{' '}
+                      <strong className="text-white font-mono">
+                        {totalVisits !== null ? totalVisits.toLocaleString(locale) : '—'}
+                      </strong>
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Users className="w-3.5 h-3.5 text-slate-400" />
+                      {fmt(dict.plans.accountsCount, { count: adminUsers.length })}
+                    </span>
+                  </div>
                 </div>
+              </div>
+
+              {/* Atajo para excluir otros dispositivos fácilmente */}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 bg-[#0e1219] border border-blue-500/20 rounded-lg px-3.5 py-2.5 text-[11px] text-slate-300">
+                <p className="text-slate-300 text-justify">
+                  {dict.plans.adminMultiDeviceTip}
+                </p>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const origin =
+                        typeof window !== 'undefined'
+                          ? window.location.origin + window.location.pathname
+                          : '';
+                      const excludeUrl = `${origin}?exclude=1`;
+                      await navigator.clipboard.writeText(excludeUrl);
+                      setExcludeCopied(true);
+                      setTimeout(() => setExcludeCopied(false), 2500);
+                    } catch {
+                      // Ignorar si el portapapeles falla
+                    }
+                  }}
+                  className="shrink-0 flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-blue-300 bg-blue-950/50 hover:bg-blue-900/60 border border-blue-500/30 rounded cursor-pointer transition-colors"
+                >
+                  {excludeCopied ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>{dict.plans.adminLinkCopied}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5 text-blue-400" />
+                      <span>{dict.plans.adminCopyExcludeLink}</span>
+                    </>
+                  )}
+                </button>
               </div>
 
               {adminError && (
