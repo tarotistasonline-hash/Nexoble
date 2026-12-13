@@ -329,3 +329,58 @@ export async function adminUpdateUserPlan(
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
+
+export interface PaymentSettings {
+  paypalUser: string;
+  packUrl: string;
+  proUrl: string;
+}
+
+export async function getPaymentSettings(): Promise<PaymentSettings | null> {
+  const path = 'settings/payments';
+  try {
+    const snap = await getDoc(doc(db, 'settings', 'payments'));
+    if (!snap.exists()) return null;
+    const data = snap.data() as Partial<PaymentSettings>;
+    return {
+      paypalUser: typeof data.paypalUser === 'string' ? data.paypalUser : '',
+      packUrl: typeof data.packUrl === 'string' ? data.packUrl : '',
+      proUrl: typeof data.proUrl === 'string' ? data.proUrl : '',
+    };
+  } catch (error) {
+    if (isOfflineNetworkError(error)) return null;
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function adminSavePaymentSettings(
+  settings: PaymentSettings
+): Promise<PaymentSettings> {
+  const path = 'settings/payments';
+  const cleanPaypal = settings.paypalUser.trim().replace(/^@/, '').slice(0, 80);
+  const cleanPack = settings.packUrl.trim().slice(0, 300);
+  const cleanPro = settings.proUrl.trim().slice(0, 300);
+
+  if (cleanPack && !cleanPack.startsWith('https://')) {
+    throw new Error('El enlace del Pack debe comenzar con https://');
+  }
+  if (cleanPro && !cleanPro.startsWith('https://')) {
+    throw new Error('El enlace del Pase mensual debe comenzar con https://');
+  }
+
+  try {
+    await setDoc(doc(db, 'settings', 'payments'), {
+      paypalUser: cleanPaypal,
+      packUrl: cleanPack,
+      proUrl: cleanPro,
+      updatedAt: serverTimestamp(),
+    });
+    return {
+      paypalUser: cleanPaypal,
+      packUrl: cleanPack,
+      proUrl: cleanPro,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}

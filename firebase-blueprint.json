@@ -98,12 +98,45 @@
         }
       },
       "required": ["email", "createdAt"]
+    },
+    "PaymentConfig": {
+      "title": "PaymentConfig",
+      "description": "Public checkout links configured by the app owner for Pack 100 Voces and NexoBLE Pro.",
+      "type": "object",
+      "properties": {
+        "paypalUser": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "PayPal.Me username if configured."
+        },
+        "packUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "pattern": "^(|https://.*)$",
+          "description": "Public HTTPS payment URL for Pack 100 Voces."
+        },
+        "proUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "pattern": "^(|https://.*)$",
+          "description": "Public HTTPS payment URL for NexoBLE Pro monthly pass."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["paypalUser", "packUrl", "proUrl", "updatedAt"]
     }
   },
   "firestore": {
     "/stats/{statId}": {
       "schema": { "$ref": "#/entities/SiteStats" },
       "description": "Stores the global site visit counter at /stats/site."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PaymentConfig" },
+      "description": "Stores public checkout links at /settings/payments, writable only by the owner admin."
     },
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },

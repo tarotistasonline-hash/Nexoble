@@ -181,6 +181,8 @@ function NexoBleApp() {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [totalVisits, setTotalVisits] = useState<number | null>(null);
   const [plansModalOpen, setPlansModalOpen] = useState(false);
+  const [showFooterContact, setShowFooterContact] = useState(false);
+  const supportEmail = ['azulbaires', 'gmail.com'].join('@');
   const [voiceQuota, setVoiceQuota] = useState<VoiceQuotaStatus>({
     used: 0,
     limit: FREE_DAILY_VOICE_LIMIT,
@@ -1453,6 +1455,31 @@ function NexoBleApp() {
               {totalVisits !== null ? totalVisits.toLocaleString('es-ES') : '—'}
             </strong>
           </span>
+          {showFooterContact ? (
+            <span className="inline-flex items-center gap-2">
+              <a
+                href={`mailto:${supportEmail}?subject=NexoBLE%20-%20Contacto`}
+                className="text-blue-400 hover:text-blue-300 underline underline-offset-2"
+              >
+                {supportEmail}
+              </a>
+              <button
+                type="button"
+                onClick={() => setShowFooterContact(false)}
+                className="text-slate-500 hover:text-slate-300 cursor-pointer"
+              >
+                (Ocultar)
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowFooterContact(true)}
+              className="text-slate-300 hover:text-white underline underline-offset-2 cursor-pointer"
+            >
+              Comunícate
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-4">

@@ -45,6 +45,20 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidPaymentConfig(data) {
+      return data.keys().hasAll(['paypalUser', 'packUrl', 'proUrl', 'updatedAt'])
+        && data.keys().hasOnly(['paypalUser', 'packUrl', 'proUrl', 'updatedAt'])
+        && data.paypalUser is string
+        && data.paypalUser.size() <= 80
+        && data.packUrl is string
+        && data.packUrl.size() <= 300
+        && (data.packUrl == '' || data.packUrl.matches('^https://.*'))
+        && data.proUrl is string
+        && data.proUrl.size() <= 300
+        && (data.proUrl == '' || data.proUrl.matches('^https://.*'))
+        && data.updatedAt is timestamp;
+    }
+
     function isValidUserProfile(data) {
       return data.keys().hasAll([
           'ownerId',
@@ -116,6 +130,17 @@ service cloud.firestore {
     match /admins/{adminId} {
       allow get: if isValidId(adminId) && isOwner(adminId);
       allow list, create, update, delete: if false;
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'payments';
+      allow list: if false;
+      allow create, update: if isValidId(settingId)
+        && settingId == 'payments'
+        && isAdmin()
+        && isValidPaymentConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
     }
 
     match /users/{userId} {

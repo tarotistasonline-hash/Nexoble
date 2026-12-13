@@ -4,10 +4,13 @@ import { Check, Crown, LogIn, LogOut, ShieldCheck, Users, Volume2, X } from 'luc
 import {
   ADMIN_EMAIL,
   FREE_DAILY_VOICE_LIMIT,
+  PaymentSettings,
   UserPlan,
   UserProfile,
   adminListUserProfiles,
+  adminSavePaymentSettings,
   adminUpdateUserPlan,
+  getPaymentSettings,
   signInWithGoogle,
   signOutUser,
 } from '../services/firebase';
@@ -55,9 +58,38 @@ export function PlansModal({
   const [adminError, setAdminError] = useState<string | null>(null);
   const [updatingUid, setUpdatingUid] = useState<string | null>(null);
 
+  const [paymentSettings, setPaymentSettings] = useState<PaymentSettings | null>(null);
+  const [paypalInput, setPaypalInput] = useState('');
+  const [customPackInput, setCustomPackInput] = useState('');
+  const [customProInput, setCustomProInput] = useState('');
+  const [savingPayments, setSavingPayments] = useState(false);
+  const [paymentSavedNotice, setPaymentSavedNotice] = useState<string | null>(null);
+  const [showSupportContact, setShowSupportContact] = useState(false);
+  const [copiedSupport, setCopiedSupport] = useState(false);
+
+  const supportEmail = ['azulbaires', 'gmail.com'].join('@');
+
   const isAdmin = Boolean(
     user?.emailVerified && user.email?.toLowerCase() === ADMIN_EMAIL
   );
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    getPaymentSettings()
+      .then((cfg) => {
+        if (cancelled || !cfg) return;
+        setPaymentSettings(cfg);
+        setPaypalInput(cfg.paypalUser);
+        setCustomPackInput(cfg.packUrl);
+        setCustomProInput(cfg.proUrl);
+      })
+      .catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen || !isAdmin) return;
@@ -83,6 +115,20 @@ export function PlansModal({
   }, [isOpen, isAdmin]);
 
   if (!isOpen) return null;
+
+  const cleanSavedPaypal = (paymentSettings?.paypalUser || '')
+    .trim()
+    .replace(/^https?:\/\/(www\.)?(paypal\.me|paypal\.com\/paypalme)\//i, '')
+    .replace(/^@/, '')
+    .replace(/[/?#].*$/, '');
+  const resolvedPackUrl =
+    paymentSettings?.packUrl ||
+    (cleanSavedPaypal ? `https://www.paypal.com/paypalme/${encodeURIComponent(cleanSavedPaypal)}/2.99USD` : '') ||
+    PAYMENT_LINK_PACK;
+  const resolvedProUrl =
+    paymentSettings?.proUrl ||
+    (cleanSavedPaypal ? `https://www.paypal.com/paypalme/${encodeURIComponent(cleanSavedPaypal)}/4.99USD` : '') ||
+    PAYMENT_LINK_PRO;
 
   async function handleGoogleLogin() {
     setAuthBusy(true);
@@ -297,9 +343,9 @@ export function PlansModal({
                 </ul>
               </div>
               <div className="pt-2 border-t border-white/[0.07]">
-                {PAYMENT_LINK_PACK ? (
+                {resolvedPackUrl ? (
                   <a
-                    href={PAYMENT_LINK_PACK}
+                    href={resolvedPackUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="block w-full text-center px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors"
@@ -308,7 +354,9 @@ export function PlansModal({
                   </a>
                 ) : (
                   <p className="text-[11px] text-slate-400 leading-relaxed text-justify">
-                    Enlace de cobro pendiente de configurar por el titular en <span className="font-mono text-slate-300">VITE_PAYMENT_LINK_PACK</span> (PayPal, Mercado Pago o Stripe).
+                    {isAdmin
+                      ? 'Ingresa tu usuario de PayPal.Me abajo en "Administración del titular" para activar este botón.'
+                      : 'Enlace de pago disponible próximamente.'}
                   </p>
                 )}
               </div>
@@ -351,9 +399,9 @@ export function PlansModal({
                 </ul>
               </div>
               <div className="pt-2 border-t border-white/[0.07]">
-                {PAYMENT_LINK_PRO ? (
+                {resolvedProUrl ? (
                   <a
-                    href={PAYMENT_LINK_PRO}
+                    href={resolvedProUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="block w-full text-center px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors"
@@ -362,10 +410,52 @@ export function PlansModal({
                   </a>
                 ) : (
                   <p className="text-[11px] text-slate-400 leading-relaxed text-justify">
-                    Enlace de cobro pendiente de configurar por el titular en <span className="font-mono text-slate-300">VITE_PAYMENT_LINK_PRO</span> (PayPal, Mercado Pago o Stripe).
+                    {isAdmin
+                      ? 'Ingresa tu usuario de PayPal.Me abajo en "Administración del titular" para activar este botón.'
+                      : 'Enlace de pago disponible próximamente.'}
                   </p>
                 )}
               </div>
+            </div>
+          </div>
+
+          <div className="bg-[#090c11] border border-white/[0.08] rounded-xl px-4 py-3.5 text-xs text-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="leading-relaxed text-justify flex-1">
+              <span className="font-semibold text-white">Activación y soporte:</span>{' '}
+              {showSupportContact
+                ? 'Envía el correo con el que ingresaste a NexoBLE y tu comprobante de PayPal a la dirección de contacto:'
+                : '¿Ya realizaste tu pago por PayPal o tienes alguna consulta sobre tu cuenta?'}
+            </p>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {showSupportContact ? (
+                <>
+                  <a
+                    href={`mailto:${supportEmail}?subject=NexoBLE%20-%20Activaci%C3%B3n%20o%20consulta`}
+                    className="px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-md transition-colors"
+                  >
+                    {supportEmail}
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(supportEmail);
+                      setCopiedSupport(true);
+                      setTimeout(() => setCopiedSupport(false), 2000);
+                    }}
+                    className="px-2.5 py-1.5 text-[11px] font-medium text-slate-200 bg-[#0e1219] hover:bg-white/[0.06] border border-white/[0.1] rounded-md cursor-pointer"
+                  >
+                    {copiedSupport ? 'Copiado' : 'Copiar'}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowSupportContact(true)}
+                  className="px-3.5 py-1.5 text-xs font-medium text-slate-200 bg-[#0e1219] hover:bg-white/[0.06] border border-white/[0.12] rounded-md cursor-pointer"
+                >
+                  Comunícate con soporte
+                </button>
+              )}
             </div>
           </div>
 
@@ -396,6 +486,105 @@ export function PlansModal({
               {adminError && (
                 <p className="text-xs text-rose-300">{adminError}</p>
               )}
+
+              {/* Configuración directa de PayPal / enlaces de cobro */}
+              <div className="bg-[#0e1219] border border-white/[0.08] rounded-lg p-4 space-y-3">
+                <div>
+                  <h4 className="text-xs font-semibold text-white">
+                    Tus enlaces de cobro (PayPal.Me)
+                  </h4>
+                  <p className="text-[11px] text-slate-400 mt-0.5 text-justify">
+                    Escribe tu usuario de PayPal.Me (por ejemplo, si tu enlace es paypal.me/MiUsuario, escribe MiUsuario) y se activarán automáticamente ambos botones de pago arriba.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div>
+                    <label htmlFor="admin-paypal-user" className="block text-[11px] text-slate-300 mb-1">
+                      Usuario de PayPal.Me
+                    </label>
+                    <input
+                      id="admin-paypal-user"
+                      type="text"
+                      value={paypalInput}
+                      onChange={(e) => {
+                        setPaypalInput(e.target.value);
+                        setPaymentSavedNotice(null);
+                      }}
+                      placeholder="Ej. MiUsuario"
+                      className="w-full px-3 py-1.5 text-xs bg-[#090c11] text-slate-100 border border-white/[0.1] rounded-md placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="admin-pack-url" className="block text-[11px] text-slate-400 mb-1">
+                      URL Pack opcional (si no usas PayPal.Me)
+                    </label>
+                    <input
+                      id="admin-pack-url"
+                      type="url"
+                      value={customPackInput}
+                      onChange={(e) => {
+                        setCustomPackInput(e.target.value);
+                        setPaymentSavedNotice(null);
+                      }}
+                      placeholder="https://..."
+                      className="w-full px-3 py-1.5 text-xs bg-[#090c11] text-slate-100 border border-white/[0.1] rounded-md placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="admin-pro-url" className="block text-[11px] text-slate-400 mb-1">
+                      URL Pro opcional (si no usas PayPal.Me)
+                    </label>
+                    <input
+                      id="admin-pro-url"
+                      type="url"
+                      value={customProInput}
+                      onChange={(e) => {
+                        setCustomProInput(e.target.value);
+                        setPaymentSavedNotice(null);
+                      }}
+                      placeholder="https://..."
+                      className="w-full px-3 py-1.5 text-xs bg-[#090c11] text-slate-100 border border-white/[0.1] rounded-md placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div className="text-[11px] text-emerald-300">
+                    {paymentSavedNotice || ''}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={savingPayments}
+                    onClick={async () => {
+                      setSavingPayments(true);
+                      setAdminError(null);
+                      setPaymentSavedNotice(null);
+                      try {
+                        const saved = await adminSavePaymentSettings({
+                          paypalUser: paypalInput,
+                          packUrl: customPackInput,
+                          proUrl: customProInput,
+                        });
+                        setPaymentSettings(saved);
+                        setPaypalInput(saved.paypalUser);
+                        setCustomPackInput(saved.packUrl);
+                        setCustomProInput(saved.proUrl);
+                        setPaymentSavedNotice('Enlaces guardados. Los botones de cobro ya están activos.');
+                      } catch (err) {
+                        setAdminError(
+                          err instanceof Error ? err.message : 'No se pudieron guardar los enlaces.'
+                        );
+                      } finally {
+                        setSavingPayments(false);
+                      }
+                    }}
+                    className="px-3.5 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-md cursor-pointer disabled:opacity-50"
+                  >
+                    {savingPayments ? 'Guardando...' : 'Guardar enlaces de cobro'}
+                  </button>
+                </div>
+              </div>
 
               {adminLoading ? (
                 <p className="text-xs text-slate-400">Cargando usuarios registrados...</p>
