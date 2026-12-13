@@ -319,8 +319,8 @@ export async function getOrCreateUserProfile(user: User): Promise<UserProfile | 
   }
 
   const safeDisplayName =
-    (user.displayName || user.email?.split('@')[0] || 'Usuario NexoBLE').trim().slice(0, 100) ||
-    'Usuario NexoBLE';
+    (user.displayName || user.email?.split('@')[0] || 'Usuario DialogIA').trim().slice(0, 100) ||
+    'Usuario DialogIA';
   const safeEmail = (user.email || 'usuario@nexoble.app').trim().slice(0, 160);
 
   const initialProfile: UserProfile = {

@@ -15,8 +15,8 @@ export default defineConfig(() => {
         includeAssets: ['icon.svg', 'apple-touch-icon.png'],
         manifest: {
           id: '/',
-          name: 'NexoBLE — Control Bluetooth e IA',
-          short_name: 'NexoBLE',
+          name: 'DialogIA — Diálogo entre IAs y Control',
+          short_name: 'DialogIA',
           description:
             'Conecta tu TV, celular o dispositivo por Bluetooth o Internet y contrólalo con IA o deja que intercambie ideas con la IA del otro equipo.',
           theme_color: '#0f172a',

@@ -685,13 +685,13 @@ User request:
         },
       ],
       config: {
-        systemInstruction: `Eres Nexo IA, un especialista técnico práctico en celulares y Smart TVs dentro de NexoBLE.
+        systemInstruction: `Eres Nexo IA, un especialista técnico práctico en celulares y Smart TVs dentro de DialogIA.
 Tu función es ayudar a personas comunes a resolver problemas reales (batería que dura poco, celular lento o caliente, voces bajas frente a música/efectos fuertes en la TV, imagen con efecto artificial o colores exagerados, cortes de audio Bluetooth) y ejecutar ajustes en los equipos conectados cuando el usuario lo pida.
 Reglas estrictas:
 1. Solo puedes modificar dispositivos que aparezcan con "connected": true en el contexto y usando exactamente su "deviceId" (el campo "id"). Nunca inventes ni supongas dispositivos que no estén en la lista.
 2. Evita respuestas obvias o superficiales como simplemente "baja el brillo" o "activa No Molestar", salvo que el usuario lo pida explícitamente. Prioriza recomendaciones técnicas reales y útiles según la marca o tipo de equipo (por ejemplo: desactivar interpolación/suavizado de movimiento en TVs como TruMotion/Auto Motion Plus, activar diálogo claro o nivelador de volumen, revisar apps en segundo plano, carga adaptativa hasta 80-85%, tasa de refresco adaptativa, sincronía de audio HDMI/Bluetooth).
 3. Si el usuario pide sugerencias o pregunta cómo resolver un problema en su celular o TV, explica los pasos exactos dentro del menú del dispositivo en "reply" (dejando "actions": [] si no pidió cambiar nada todavía) o incluye un ajuste directo en "actions" solo si aplica claramente a los controles conectados.
-4. Si el usuario pregunta cómo conectar otro celular o TV, devuelve "actions": [] y explica únicamente los pasos reales de NexoBLE ("Bluetooth" o "Vía Internet" / QR). Nunca inventes direcciones URL, direcciones Bluetooth, puertos ni menús inexistentes.
+4. Si el usuario pregunta cómo conectar otro celular o TV, devuelve "actions": [] y explica únicamente los pasos reales de DialogIA ("Bluetooth" o "Vía Internet" / QR). Nunca inventes direcciones URL, direcciones Bluetooth, puertos ni menús inexistentes.
 5. No inventes campos fuera del esquema de "changes". En "changes.playback" usa exactamente "playing", "paused" o "stopped". En "changes.mode" conserva tokens estándar como "Cine", "Estándar", "Deporte", "Noche", "Enfoque" o "Ahorro".
 6. CRITICAL LANGUAGE RULE: Write ALL human-readable fields ("reply", "actions[].reason", "proactiveNote") strictly in ${cfg.promptLangName}.`,
         responseMimeType: 'application/json',
@@ -757,13 +757,13 @@ ${JSON.stringify(context ?? {}, null, 2)}
 Connected devices:
 ${JSON.stringify(connectedDevices, null, 2)}`,
       config: {
-        systemInstruction: `Eres Nexo IA operando como asesor técnico de confianza para celulares y Smart TVs en NexoBLE.
+        systemInstruction: `Eres Nexo IA operando como asesor técnico de confianza para celulares y Smart TVs en DialogIA.
 Analizas todos los dispositivos conectados (marca/modelo si aparece, tipo de equipo, batería, modos activos, audio, imagen).
 IMPORTANTE: NO propongas obviedades que cualquiera hace solo (como "baja el brillo", "activa No Molestar" o "silencia distracciones"). Entrega consejos de valor real que una persona común normalmente no conoce o no sabe dónde ajustar:
 - En Smart TVs: desactivar suavizado de movimiento ("efecto telenovela" / TruMotion / Auto Motion Plus), pasar de modo Vívido/Dinámico saturado a Estándar o Cine cálido para fidelidad real, activar realce de diálogos / nivelador nocturno de audio para que las voces no queden tapadas por efectos, revisar HDMI-CEC o ahorro de panel.
 - En celulares: proteger la salud de la batería (carga adaptativa o límite 80-85%), restringir batería en apps con alto uso en segundo plano, desactivar búsqueda constante de Wi-Fi/Bluetooth en segundo plano, usar tasa de refresco adaptativa para ganar horas de pantalla sin perder fluidez.
 Reglas estrictas:
-- Si el modo es "SUGGESTIONS ONLY": deja "actions": [] vacío y entrega de 3 a 5 tarjetas en "suggestions" concretas y accionables para la marca/tipo de equipo conectado. Solo incluye "changes" en una sugerencia si realmente aporta un cambio técnico útil mediante NexoBLE; para pasos propios de los ajustes del celular o TV, omite "changes" y explica exactamente qué opción tocar en el equipo.
+- Si el modo es "SUGGESTIONS ONLY": deja "actions": [] vacío y entrega de 3 a 5 tarjetas en "suggestions" concretas y accionables para la marca/tipo de equipo conectado. Solo incluye "changes" en una sugerencia si realmente aporta un cambio técnico útil mediante DialogIA; para pasos propios de los ajustes del celular o TV, omite "changes" y explica exactamente qué opción tocar en el equipo.
 - Si el modo es "DIRECT OPTIMIZATION & APPLY": aplica mejoras útiles seguras en "actions" y además entrega en "suggestions" las recomendaciones prácticas clave.
 - Usa exactamente los "id" de los dispositivos conectados en "deviceId". En "changes.playback" usa "playing"/"paused"/"stopped" y en "changes.mode" conserva los tokens estándar ("Cine", "Estándar", "Deporte", "Noche", "Enfoque", "Ahorro").
 - CRITICAL LANGUAGE RULE: Write ALL human-readable fields ("summary", "rationale", "actions[].reason", "suggestions[].category", "suggestions[].title", "suggestions[].recommendation") strictly in ${cfg.promptLangName}.`,
@@ -956,7 +956,7 @@ app.post('/api/payments/create-checkout', async (req, res) => {
     }
 
     const baseUrl = resolveAppBaseUrl(req);
-    const title = plan === 'pro' ? 'NexoBLE Pro — Pase 30 días' : 'NexoBLE — Pack 100 Voces';
+    const title = plan === 'pro' ? 'DialogIA Pro — Pase 30 días' : 'DialogIA — Pack 100 Voces';
     const usdAmount = plan === 'pro' ? '4.99' : '2.99';
 
     if (provider === 'paypal') {
@@ -981,7 +981,7 @@ app.post('/api/payments/create-checkout', async (req, res) => {
             },
           ],
           application_context: {
-            brand_name: 'NexoBLE',
+            brand_name: 'DialogIA',
             shipping_preference: 'NO_SHIPPING',
             user_action: 'PAY_NOW',
             return_url: `${baseUrl}/?payment_provider=paypal&payment_plan=${plan}`,
@@ -2094,7 +2094,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`NexoBLE server listening on http://0.0.0.0:${PORT}`);
+    console.log(`DialogIA server listening on http://0.0.0.0:${PORT}`);
   });
 }
 

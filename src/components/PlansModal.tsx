@@ -186,7 +186,7 @@ export function PlansModal({
         msg.includes('popup-blocked')
       ) {
         setAuthError(
-          `${dict.plans.authError} (El navegador bloqueó la ventana emergente de Google. Permite ventanas emergentes o abre NexoBLE en una pestaña nueva.)`
+          `${dict.plans.authError} (El navegador bloqueó la ventana emergente de Google. Permite ventanas emergentes o abre DialogIA en una pestaña nueva.)`
         );
       } else if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
         const host = typeof window !== 'undefined' ? window.location.hostname : '';
@@ -495,7 +495,7 @@ export function PlansModal({
               </div>
             </div>
 
-            {/* NexoBLE Pro */}
+            {/* DialogIA Pro */}
             <div className="bg-[#090c11] border border-white/[0.12] rounded-xl p-5 flex flex-col justify-between space-y-4">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
@@ -587,7 +587,7 @@ export function PlansModal({
               {showSupportContact ? (
                 <>
                   <a
-                    href={`mailto:${supportEmail}?subject=NexoBLE%20-%20Activaci%C3%B3n%20o%20consulta`}
+                    href={`mailto:${supportEmail}?subject=DialogIA%20-%20Activaci%C3%B3n%20o%20consulta`}
                     className="px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-md transition-colors"
                   >
                     {supportEmail}

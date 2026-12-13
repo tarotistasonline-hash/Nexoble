@@ -329,7 +329,7 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
     <div className="min-h-screen text-slate-100 flex flex-col">
       <header className="bg-[#0c0f16]/90 backdrop-blur-md border-b border-white/[0.08] px-6 py-3.5 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <span className="font-display text-lg font-bold tracking-tight text-white">NexoBLE</span>
+          <span className="font-display text-lg font-bold tracking-tight text-white">DialogIA</span>
           <span className="text-xs text-slate-400">{dict.remote.subtitle}</span>
         </div>
         <div className="flex items-center gap-2.5">

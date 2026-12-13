@@ -159,7 +159,7 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, AppErrorBounda
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('NexoBLE ErrorBoundary:', error, info);
+    console.error('DialogIA ErrorBoundary:', error, info);
   }
 
   render() {
@@ -876,7 +876,7 @@ function NexoBleApp() {
       direction: 'RX',
       deviceId,
       deviceName: target.name,
-      characteristic: 'NexoBLE',
+      characteristic: 'DialogIA',
       payload: 'DEL',
       summary: fmt(dict.origins.deviceRemoved, { name: target.name }),
     });
@@ -1403,7 +1403,7 @@ function NexoBleApp() {
           }}
           className="font-display text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-sm"
         >
-          NexoBLE
+          DialogIA
         </a>
 
         <nav className="hidden md:flex items-center gap-7" aria-label={dict.nav.mainAria}>
@@ -1657,7 +1657,7 @@ function NexoBleApp() {
           {showFooterContact ? (
             <span className="inline-flex items-center gap-2">
               <a
-                href={`mailto:${supportEmail}?subject=NexoBLE%20-%20Contacto`}
+                href={`mailto:${supportEmail}?subject=DialogIA%20-%20Contacto`}
                 className="text-blue-400 hover:text-blue-300 underline underline-offset-2"
               >
                 {supportEmail}
