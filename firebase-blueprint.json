@@ -1,0 +1,117 @@
+{
+  "entities": {
+    "SiteStats": {
+      "title": "SiteStats",
+      "description": "Global anonymous visit counter for the shared NexoBLE app.",
+      "type": "object",
+      "properties": {
+        "totalVisits": {
+          "type": "integer",
+          "description": "Cumulative count of visitor sessions."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last recorded visit."
+        }
+      },
+      "required": ["totalVisits", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account, plan tier, voice pack credits, and daily free voice quota.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "User display name."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Verified account email address."
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["free", "pack", "pro"],
+          "description": "Account monetization tier."
+        },
+        "voiceCredits": {
+          "type": "integer",
+          "description": "Prepaid voice dialogue credits remaining."
+        },
+        "dailyVoiceDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "UTC/local date string YYYY-MM-DD for the daily free voice counter."
+        },
+        "dailyVoiceUsed": {
+          "type": "integer",
+          "description": "Number of free AI-to-AI voice dialogues used on dailyVoiceDate."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "email",
+        "plan",
+        "voiceCredits",
+        "dailyVoiceDate",
+        "dailyVoiceUsed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Verified administrator UID record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/stats/{statId}": {
+      "schema": { "$ref": "#/entities/SiteStats" },
+      "description": "Stores the global site visit counter at /stats/site."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Stores each signed-in user's private profile, daily free voice usage, prepaid voice pack credits, and plan tier."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Read-only admin registry."
+    }
+  }
+}

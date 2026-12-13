@@ -22,6 +22,8 @@ import {
   DialogueTurn,
 } from '../types/bluetooth';
 
+import { VoiceQuotaStatus } from './PlansModal';
+
 interface AIDialoguePanelProps {
   devices: BluetoothDeviceModel[];
   selectedDevice: BluetoothDeviceModel;
@@ -34,6 +36,14 @@ interface AIDialoguePanelProps {
   onApplyConsensus: (actions: AIAction[]) => void;
   onClearDialogue: (deviceId: string) => void;
   onSwitchToControl: () => void;
+  voiceQuota: VoiceQuotaStatus;
+  getAuthHeaders: () => Promise<Record<string, string>>;
+  onAudioConsumed: (quotaInfo?: {
+    remaining: number | null;
+    usedCredit?: boolean;
+    slotType?: 'unlimited' | 'unlocked' | 'free' | 'credit';
+  }) => Promise<void> | void;
+  onOpenPlans: () => void;
 }
 
 const PRESET_TOPICS = [
@@ -55,6 +65,10 @@ export function AIDialoguePanel({
   onApplyConsensus,
   onClearDialogue,
   onSwitchToControl,
+  voiceQuota,
+  getAuthHeaders,
+  onAudioConsumed,
+  onOpenPlans,
 }: AIDialoguePanelProps) {
   const [topic, setTopic] = useState('');
   const [delegatedName, setDelegatedName] = useState('');
@@ -68,6 +82,7 @@ export function AIDialoguePanel({
   const [audioLoadingId, setAudioLoadingId] = useState<string | null>(null);
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [audioError, setAudioError] = useState<string | null>(null);
+  const [quotaReachedNotice, setQuotaReachedNotice] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
@@ -124,17 +139,38 @@ export function AIDialoguePanel({
 
     stopAudioPlayback();
     setAudioError(null);
+    setQuotaReachedNotice(false);
     setAudioLoadingId(targetId);
 
     try {
+      const authHeaders = await getAuthHeaders();
       const res = await fetch('/api/ai/dialogue-audio', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...authHeaders,
+        },
         body: JSON.stringify(body),
       });
       const data = await res.json().catch(() => null);
+      if (res.status === 402 || data?.code === 'VOICE_QUOTA_REACHED') {
+        setQuotaReachedNotice(true);
+        await onAudioConsumed({ remaining: 0, usedCredit: false });
+        throw new Error(
+          data?.error ||
+            'Alcanzaste los 3 diálogos con voz gratis de hoy. Puedes seguir usando texto ilimitado.'
+        );
+      }
       if (!res.ok || !data?.audioBase64) {
         throw new Error(data?.error || 'No se pudo generar el audio del diálogo.');
+      }
+
+      if (data.quota) {
+        await onAudioConsumed({
+          remaining: data.quota.remaining ?? null,
+          usedCredit: Boolean(data.quota.usedCredit),
+          slotType: data.quota.slotType,
+        });
       }
 
       const binary = atob(data.audioBase64 as string);
@@ -181,7 +217,9 @@ export function AIDialoguePanel({
   function handlePlayFullDialogue(turnsToPlay?: DialogueTurn[]) {
     const turns = turnsToPlay || session?.turns.slice(-4) || [];
     if (turns.length === 0) return;
+    const quotaKey = turns[0]?.id || 'dialogue-batch';
     void playAudioFromEndpoint('full-dialogue', {
+      quotaKey,
       turns: turns.map((t) => ({
         speaker: t.speaker,
         speakerName: t.speakerName,
@@ -191,7 +229,12 @@ export function AIDialoguePanel({
   }
 
   function handlePlaySingleTurn(turn: DialogueTurn) {
+    const allTurns = session?.turns || [];
+    const idx = allTurns.findIndex((t) => t.id === turn.id);
+    const batchStart = idx >= 0 ? Math.floor(idx / 4) * 4 : -1;
+    const quotaKey = batchStart >= 0 && allTurns[batchStart] ? allTurns[batchStart].id : turn.id;
     void playAudioFromEndpoint(turn.id, {
+      quotaKey,
       singleTurn: {
         speaker: turn.speaker,
         speakerName: turn.speakerName,
@@ -475,16 +518,47 @@ export function AIDialoguePanel({
               </div>
             </div>
 
+            <div className="px-6 py-2.5 border-b border-white/[0.06] bg-[#090c11]/70 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+              <span>
+                {voiceQuota.unlimited
+                  ? 'Voz IA ↔ IA ilimitada · Texto ilimitado'
+                  : `Voz gratis hoy: ${voiceQuota.remaining ?? 0} de ${voiceQuota.limit}${
+                      voiceQuota.voiceCredits > 0 ? ` · Créditos extra: ${voiceQuota.voiceCredits}` : ''
+                    } · Diálogo en texto siempre ilimitado`}
+              </span>
+              <button
+                type="button"
+                onClick={onOpenPlans}
+                className="text-blue-400 hover:text-blue-300 font-medium underline underline-offset-2 cursor-pointer"
+              >
+                Planes y Cuenta
+              </button>
+            </div>
+
             {audioError && (
-              <div className="mx-6 mt-4 px-3 py-2 text-xs text-amber-200 bg-amber-950/50 border border-amber-800/70 rounded-lg flex items-center justify-between gap-2">
-                <span>{audioError}</span>
-                <button
-                  type="button"
-                  onClick={() => setAudioError(null)}
-                  className="underline shrink-0 cursor-pointer"
-                >
-                  Cerrar
-                </button>
+              <div className="mx-6 mt-4 px-3 py-2.5 text-xs text-amber-200 bg-amber-950/50 border border-amber-800/70 rounded-lg flex flex-wrap items-center justify-between gap-2">
+                <span className="flex-1 min-w-[200px]">{audioError}</span>
+                <div className="flex items-center gap-3 shrink-0">
+                  {quotaReachedNotice && (
+                    <button
+                      type="button"
+                      onClick={onOpenPlans}
+                      className="px-2.5 py-1 text-[11px] font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-md cursor-pointer"
+                    >
+                      Ver planes
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAudioError(null);
+                      setQuotaReachedNotice(false);
+                    }}
+                    className="underline cursor-pointer"
+                  >
+                    Cerrar
+                  </button>
+                </div>
               </div>
             )}
 

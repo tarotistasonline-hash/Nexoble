@@ -1,0 +1,176 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'tarotistasonline@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidSiteStats(data) {
+      return data.keys().hasAll(['totalVisits', 'updatedAt'])
+        && data.keys().hasOnly(['totalVisits', 'updatedAt'])
+        && data.totalVisits is int
+        && data.totalVisits >= 1
+        && data.totalVisits <= 1000000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'displayName',
+          'email',
+          'plan',
+          'voiceCredits',
+          'dailyVoiceDate',
+          'dailyVoiceUsed',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'displayName',
+          'email',
+          'plan',
+          'voiceCredits',
+          'dailyVoiceDate',
+          'dailyVoiceUsed',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && data.plan is string
+        && data.plan in ['free', 'pack', 'pro']
+        && data.voiceCredits is int
+        && data.voiceCredits >= 0
+        && data.voiceCredits <= 100000
+        && data.dailyVoiceDate is string
+        && data.dailyVoiceDate.size() == 10
+        && data.dailyVoiceDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.dailyVoiceUsed is int
+        && data.dailyVoiceUsed >= 0
+        && data.dailyVoiceUsed <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /test/connection {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+
+    match /stats/{statId} {
+      allow get: if isValidId(statId) && statId == 'site';
+      allow list: if false;
+      allow create: if isValidId(statId)
+        && statId == 'site'
+        && isValidSiteStats(incoming())
+        && incoming().totalVisits == 1
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(statId)
+        && statId == 'site'
+        && isValidSiteStats(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['totalVisits', 'updatedAt'])
+        && incoming().totalVisits == existing().totalVisits + 1
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isOwner(adminId);
+      allow list, create, update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().plan == 'free'
+        && incoming().voiceCredits == 0
+        && incoming().dailyVoiceUsed == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'dailyVoiceDate', 'dailyVoiceUsed', 'updatedAt'])
+            && incoming().plan == existing().plan
+            && incoming().voiceCredits == existing().voiceCredits
+            && incoming().email == existing().email
+            && (
+              (incoming().dailyVoiceDate != existing().dailyVoiceDate && incoming().dailyVoiceUsed <= 1)
+              || (incoming().dailyVoiceDate == existing().dailyVoiceDate && incoming().dailyVoiceUsed <= existing().dailyVoiceUsed + 1)
+            )
+          )
+          ||
+          (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['voiceCredits', 'updatedAt'])
+            && existing().voiceCredits > 0
+            && incoming().voiceCredits == existing().voiceCredits - 1
+            && incoming().plan == existing().plan
+            && incoming().email == existing().email
+            && incoming().displayName == existing().displayName
+            && incoming().dailyVoiceDate == existing().dailyVoiceDate
+            && incoming().dailyVoiceUsed == existing().dailyVoiceUsed
+          )
+          ||
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['plan', 'voiceCredits', 'updatedAt'])
+            && incoming().email == existing().email
+            && incoming().displayName == existing().displayName
+            && incoming().dailyVoiceDate == existing().dailyVoiceDate
+            && incoming().dailyVoiceUsed == existing().dailyVoiceUsed
+          )
+        );
+      allow delete: if false;
+    }
+  }
+}

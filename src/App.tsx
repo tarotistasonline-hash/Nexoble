@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { Component, ErrorInfo, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { User, onAuthStateChanged } from 'firebase/auth';
 import { AICommandPanel } from './components/AICommandPanel';
 import { AIDialoguePanel } from './components/AIDialoguePanel';
 import { BluetoothPairModal } from './components/BluetoothPairModal';
@@ -6,7 +7,18 @@ import { DeviceHardwarePanel } from './components/DeviceHardwarePanel';
 import { DeviceSidebar } from './components/DeviceSidebar';
 import { GattLogTable } from './components/GattLogTable';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { PlansModal, VoiceQuotaStatus } from './components/PlansModal';
 import { RemoteBridgeView } from './components/RemoteBridgeView';
+import {
+  FREE_DAILY_VOICE_LIMIT,
+  UserProfile,
+  auth,
+  consumeUserVoiceCredit,
+  getOrCreateUserProfile,
+  getOrCreateVisitorId,
+  incrementUserDailyVoice,
+  recordSiteVisitOnce,
+} from './services/firebase';
 import {
   INITIAL_VIRTUAL_DEVICES,
   connectClassicBluetoothSerial,
@@ -101,7 +113,60 @@ function loadCleanedDialogues(): Record<string, DialogueSession> {
   return out;
 }
 
+interface AppErrorBoundaryState {
+  hasError: boolean;
+  message: string;
+}
+
+class AppErrorBoundary extends Component<{ children: ReactNode }, AppErrorBoundaryState> {
+  state: AppErrorBoundaryState = { hasError: false, message: '' };
+
+  static getDerivedStateFromError(error: Error): AppErrorBoundaryState {
+    return {
+      hasError: true,
+      message: error?.message || 'Error inesperado en la aplicación.',
+    };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('NexoBLE ErrorBoundary:', error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-[#080a0f] text-slate-100 flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-[#0e1219] border border-white/[0.1] rounded-xl p-6 space-y-4 shadow-2xl">
+            <h1 className="font-display text-lg font-semibold text-white">
+              Ocurrió un inconveniente al sincronizar los datos
+            </h1>
+            <p className="text-xs text-slate-400 leading-relaxed text-justify">
+              No pudimos completar una operación de cuenta o registro en la base de datos. Puedes recargar la aplicación para reintentar.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-4 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-lg cursor-pointer"
+            >
+              Recargar NexoBLE
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
+  return (
+    <AppErrorBoundary>
+      <NexoBleApp />
+    </AppErrorBoundary>
+  );
+}
+
+function NexoBleApp() {
   const [devices, setDevices] = useState<BluetoothDeviceModel[]>(loadSavedDevices);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>(
     () => loadSavedDevices()[0]?.id || ''
@@ -111,6 +176,116 @@ export default function App() {
   const [messages, setMessages] = useState<CommandMessage[]>(loadCleanedMessages);
   const [dialogues, setDialogues] = useState<Record<string, DialogueSession>>(loadCleanedDialogues);
   const bridgeHostTokensRef = useRef<Map<string, string>>(new Map());
+
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [totalVisits, setTotalVisits] = useState<number | null>(null);
+  const [plansModalOpen, setPlansModalOpen] = useState(false);
+  const [voiceQuota, setVoiceQuota] = useState<VoiceQuotaStatus>({
+    used: 0,
+    limit: FREE_DAILY_VOICE_LIMIT,
+    remaining: FREE_DAILY_VOICE_LIMIT,
+    unlimited: false,
+    voiceCredits: 0,
+  });
+  const [fatalFirestoreError, setFatalFirestoreError] = useState<Error | null>(null);
+
+  if (fatalFirestoreError) {
+    throw fatalFirestoreError;
+  }
+
+  const getAuthHeaders = useCallback(async (targetUser?: User | null): Promise<Record<string, string>> => {
+    const headers: Record<string, string> = {
+      'x-visitor-id': getOrCreateVisitorId(),
+    };
+    const active = targetUser !== undefined ? targetUser : auth.currentUser;
+    if (active) {
+      try {
+        const token = await active.getIdToken();
+        if (token) {
+          headers.Authorization = `Bearer ${token}`;
+        }
+      } catch {
+        // Continuar sin token si falla temporalmente
+      }
+    }
+    return headers;
+  }, []);
+
+  const refreshQuotaAndProfile = useCallback(
+    async (explicitUser?: User | null) => {
+      const target = explicitUser !== undefined ? explicitUser : auth.currentUser;
+      if (target && target.emailVerified) {
+        try {
+          const prof = await getOrCreateUserProfile(target);
+          setUserProfile(prof);
+        } catch (err) {
+          setFatalFirestoreError(err instanceof Error ? err : new Error(String(err)));
+        }
+      } else {
+        setUserProfile(null);
+      }
+
+      try {
+        const headers = await getAuthHeaders(target);
+        const res = await fetch('/api/quota/status', { headers });
+        if (res.ok) {
+          const data = (await res.json()) as Partial<VoiceQuotaStatus>;
+          setVoiceQuota({
+            used: typeof data.used === 'number' ? data.used : 0,
+            limit: typeof data.limit === 'number' ? data.limit : FREE_DAILY_VOICE_LIMIT,
+            remaining: data.unlimited ? null : typeof data.remaining === 'number' ? data.remaining : FREE_DAILY_VOICE_LIMIT,
+            unlimited: Boolean(data.unlimited),
+            voiceCredits: typeof data.voiceCredits === 'number' ? data.voiceCredits : 0,
+          });
+        }
+      } catch {
+        // Reintento silencioso si está sin conexión
+      }
+    },
+    [getAuthHeaders]
+  );
+
+  useEffect(() => {
+    recordSiteVisitOnce()
+      .then((count) => {
+        if (count !== null) setTotalVisits(count);
+      })
+      .catch((err) => {
+        setFatalFirestoreError(err instanceof Error ? err : new Error(String(err)));
+      });
+
+    const unsub = onAuthStateChanged(auth, (u) => {
+      setAuthUser(u);
+      void refreshQuotaAndProfile(u);
+    });
+    return () => unsub();
+  }, [refreshQuotaAndProfile]);
+
+  const handleAudioConsumed = useCallback(
+    async (quotaInfo?: {
+      remaining: number | null;
+      usedCredit?: boolean;
+      slotType?: 'unlimited' | 'unlocked' | 'free' | 'credit';
+    }) => {
+      const current = auth.currentUser;
+      if (current && current.emailVerified) {
+        try {
+          if (quotaInfo?.slotType === 'credit' || quotaInfo?.usedCredit) {
+            const updated = await consumeUserVoiceCredit(current.uid);
+            if (updated) setUserProfile(updated);
+          } else if (quotaInfo?.slotType === 'free') {
+            const updated = await incrementUserDailyVoice(current.uid);
+            if (updated) setUserProfile(updated);
+          }
+        } catch (err) {
+          setFatalFirestoreError(err instanceof Error ? err : new Error(String(err)));
+        }
+      }
+      await refreshQuotaAndProfile(current);
+    },
+    [refreshQuotaAndProfile]
+  );
 
   useEffect(() => {
     for (const dev of devices) {
@@ -1256,6 +1431,10 @@ export default function App() {
                 });
               }}
               onSwitchToControl={() => setActiveTab('control')}
+              voiceQuota={voiceQuota}
+              getAuthHeaders={() => getAuthHeaders()}
+              onAudioConsumed={handleAudioConsumed}
+              onOpenPlans={() => setPlansModalOpen(true)}
             />
           )}
 
@@ -1264,6 +1443,35 @@ export default function App() {
           )}
         </main>
       </div>
+
+      <footer className="border-t border-white/[0.07] bg-[#0a0d13] px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-400">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span>NexoBLE · Bluetooth e Internet seguro</span>
+          <span>
+            Visitas registradas:{' '}
+            <strong className="text-slate-200 font-mono">
+              {totalVisits !== null ? totalVisits.toLocaleString('es-ES') : '—'}
+            </strong>
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4">
+          <span>
+            {voiceQuota.unlimited
+              ? 'Voz IA ↔ IA: Ilimitada'
+              : `Voz gratis hoy: ${voiceQuota.remaining ?? 0}/${voiceQuota.limit}${
+                  voiceQuota.voiceCredits > 0 ? ` (+${voiceQuota.voiceCredits})` : ''
+                }`}
+          </span>
+          <button
+            type="button"
+            onClick={() => setPlansModalOpen(true)}
+            className="text-blue-400 hover:text-blue-300 font-medium underline underline-offset-2 cursor-pointer"
+          >
+            {authUser?.email ? `${authUser.email} · Planes` : 'Planes y Cuenta'}
+          </button>
+        </div>
+      </footer>
 
       <BluetoothPairModal
         isOpen={pairModalOpen}
@@ -1275,6 +1483,16 @@ export default function App() {
           setRemoteModeCode(code);
           setRemoteModeOpen(true);
         }}
+      />
+
+      <PlansModal
+        isOpen={plansModalOpen}
+        onClose={() => setPlansModalOpen(false)}
+        user={authUser}
+        profile={userProfile}
+        voiceQuota={voiceQuota}
+        totalVisits={totalVisits}
+        onRefreshQuotaAndProfile={() => refreshQuotaAndProfile(authUser)}
       />
 
       <OfflineIndicator />

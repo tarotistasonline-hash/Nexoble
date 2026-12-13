@@ -13,6 +13,165 @@ const app = express();
 app.use(express.json({ limit: '1mb' }));
 
 const PORT = 3000;
+const ADMIN_EMAIL = 'tarotistasonline@gmail.com';
+const FREE_DAILY_VOICE_LIMIT = 3;
+
+interface FirebasePublicConfig {
+  projectId?: string;
+  apiKey?: string;
+  firestoreDatabaseId?: string;
+}
+
+function loadFirebasePublicConfig(): FirebasePublicConfig {
+  try {
+    const cfgPath = path.resolve(__dirname, 'firebase-applet-config.json');
+    if (fs.existsSync(cfgPath)) {
+      return JSON.parse(fs.readFileSync(cfgPath, 'utf-8')) as FirebasePublicConfig;
+    }
+  } catch {
+    // Continuar sin configuración Firebase si no existe
+  }
+  return {};
+}
+
+const firebasePublicConfig = loadFirebasePublicConfig();
+
+interface VerifiedFirebaseUser {
+  uid: string;
+  email: string;
+  emailVerified: boolean;
+  idToken: string;
+}
+
+async function verifyFirebaseIdToken(req: express.Request): Promise<VerifiedFirebaseUser | null> {
+  const authHeader = req.header('authorization') || '';
+  if (!authHeader.startsWith('Bearer ')) return null;
+  const idToken = authHeader.slice(7).trim();
+  if (!idToken || idToken.length < 20 || !firebasePublicConfig.apiKey) return null;
+
+  try {
+    const res = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebasePublicConfig.apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+        signal: AbortSignal.timeout(4000),
+      }
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      users?: { localId?: string; email?: string; emailVerified?: boolean }[];
+    };
+    const u = data.users?.[0];
+    if (!u?.localId) return null;
+    return {
+      uid: u.localId,
+      email: (u.email || '').toLowerCase(),
+      emailVerified: Boolean(u.emailVerified),
+      idToken,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchFirestoreUserPlan(
+  user: VerifiedFirebaseUser
+): Promise<{ plan: 'free' | 'pack' | 'pro'; voiceCredits: number } | null> {
+  const { projectId, firestoreDatabaseId } = firebasePublicConfig;
+  if (!projectId || !firestoreDatabaseId) return null;
+
+  try {
+    const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(firestoreDatabaseId)}/documents/users/${encodeURIComponent(user.uid)}`;
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${user.idToken}` },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return null;
+    const docData = (await res.json()) as {
+      fields?: {
+        plan?: { stringValue?: string };
+        voiceCredits?: { integerValue?: string | number };
+      };
+    };
+    const rawPlan = docData.fields?.plan?.stringValue;
+    const plan: 'free' | 'pack' | 'pro' =
+      rawPlan === 'pro' ? 'pro' : rawPlan === 'pack' ? 'pack' : 'free';
+    const voiceCredits = Math.max(0, Number(docData.fields?.voiceCredits?.integerValue ?? 0) || 0);
+    return { plan, voiceCredits };
+  } catch {
+    return null;
+  }
+}
+
+interface VoiceQuotaRecord {
+  date: string;
+  usedKeys: string[];
+  creditKeys: string[];
+}
+
+const VOICE_QUOTA_FILE = path.resolve(__dirname, 'voice_quota.json');
+
+function getTodayDateString(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function loadVoiceQuotaMap(): Record<string, VoiceQuotaRecord> {
+  try {
+    if (fs.existsSync(VOICE_QUOTA_FILE)) {
+      const raw = fs.readFileSync(VOICE_QUOTA_FILE, 'utf-8');
+      const parsed = JSON.parse(raw) as Record<string, VoiceQuotaRecord>;
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed;
+      }
+    }
+  } catch {
+    // Continuar con registro vacío
+  }
+  return {};
+}
+
+const voiceQuotaMap = loadVoiceQuotaMap();
+
+function saveVoiceQuotaMap() {
+  try {
+    const today = getTodayDateString();
+    for (const [k, v] of Object.entries(voiceQuotaMap)) {
+      if (!v || v.date !== today) {
+        delete voiceQuotaMap[k];
+      }
+    }
+    fs.writeFileSync(VOICE_QUOTA_FILE, JSON.stringify(voiceQuotaMap, null, 2), 'utf-8');
+  } catch {
+    // Error de escritura no crítico
+  }
+}
+
+function resolveQuotaActorKey(req: express.Request, user: VerifiedFirebaseUser | null): string {
+  if (user?.uid) {
+    return `u:${user.uid}`;
+  }
+  const headerVisitor = (req.header('x-visitor-id') || '').trim();
+  if (/^[a-zA-Z0-9_-]{8,64}$/.test(headerVisitor)) {
+    return `v:${headerVisitor}`;
+  }
+  const rawIp = req.ip || req.socket.remoteAddress || 'unknown';
+  return `ip:${createHash('sha256').update(rawIp).digest('hex').slice(0, 16)}`;
+}
+
+function getActorQuotaRecord(actorKey: string): VoiceQuotaRecord {
+  const today = getTodayDateString();
+  const current = voiceQuotaMap[actorKey];
+  if (!current || current.date !== today) {
+    const fresh: VoiceQuotaRecord = { date: today, usedKeys: [], creditKeys: [] };
+    voiceQuotaMap[actorKey] = fresh;
+    return fresh;
+  }
+  if (!Array.isArray(current.usedKeys)) current.usedKeys = [];
+  if (!Array.isArray(current.creditKeys)) current.creditKeys = [];
+  return current;
+}
 
 function parseAIJsonResponse(rawText: string | undefined): any {
   if (!rawText) return {};
@@ -450,13 +609,79 @@ Instrucciones del intercambio:
   }
 });
 
+app.get('/api/quota/status', async (req, res) => {
+  const verifiedUser = await verifyFirebaseIdToken(req);
+  const isAdmin = Boolean(
+    verifiedUser?.emailVerified && verifiedUser.email === ADMIN_EMAIL
+  );
+  const userPlan = verifiedUser ? await fetchFirestoreUserPlan(verifiedUser) : null;
+  const actorKey = resolveQuotaActorKey(req, verifiedUser);
+  const record = getActorQuotaRecord(actorKey);
+  const used = record.usedKeys.length;
+  const unlimited = isAdmin || userPlan?.plan === 'pro';
+  const remaining = unlimited ? null : Math.max(0, FREE_DAILY_VOICE_LIMIT - used);
+
+  res.json({
+    used,
+    limit: FREE_DAILY_VOICE_LIMIT,
+    remaining,
+    unlimited,
+    isAdmin,
+    plan: userPlan?.plan || 'free',
+    voiceCredits: userPlan?.voiceCredits ?? 0,
+    date: record.date,
+  });
+});
+
 app.post('/api/ai/dialogue-audio', async (req, res) => {
   try {
     if (!process.env.GEMINI_API_KEY) {
       throw new Error('La clave GEMINI_API_KEY no está configurada en el servidor.');
     }
 
-    const { turns, singleTurn } = req.body ?? {};
+    const { turns, singleTurn, quotaKey } = req.body ?? {};
+    const verifiedUser = await verifyFirebaseIdToken(req);
+    const isAdmin = Boolean(
+      verifiedUser?.emailVerified && verifiedUser.email === ADMIN_EMAIL
+    );
+    const userPlan = verifiedUser ? await fetchFirestoreUserPlan(verifiedUser) : null;
+    const actorKey = resolveQuotaActorKey(req, verifiedUser);
+    const quotaRecord = getActorQuotaRecord(actorKey);
+
+    const normalizedQuotaKey =
+      typeof quotaKey === 'string' && quotaKey.trim()
+        ? quotaKey.trim().slice(0, 120)
+        : `adhoc:${createHash('sha256')
+            .update(JSON.stringify(singleTurn || turns || Date.now()))
+            .digest('hex')
+            .slice(0, 16)}`;
+
+    const unlimited = isAdmin || userPlan?.plan === 'pro';
+    const alreadyUnlocked =
+      quotaRecord.usedKeys.includes(normalizedQuotaKey) ||
+      quotaRecord.creditKeys.includes(normalizedQuotaKey);
+
+    let slotType: 'unlimited' | 'unlocked' | 'free' | 'credit' = 'free';
+    if (unlimited) {
+      slotType = 'unlimited';
+    } else if (alreadyUnlocked) {
+      slotType = 'unlocked';
+    } else if (quotaRecord.usedKeys.length < FREE_DAILY_VOICE_LIMIT) {
+      slotType = 'free';
+    } else if ((userPlan?.voiceCredits ?? 0) > 0) {
+      slotType = 'credit';
+    } else {
+      res.status(402).json({
+        error:
+          'Alcanzaste los 3 diálogos con voz gratis de hoy. Puedes seguir generando diálogos ilimitados en modo texto o ampliar tu capacidad en Planes y Cuenta.',
+        code: 'VOICE_QUOTA_REACHED',
+        used: quotaRecord.usedKeys.length,
+        limit: FREE_DAILY_VOICE_LIMIT,
+        remaining: 0,
+        voiceCredits: userPlan?.voiceCredits ?? 0,
+      });
+      return;
+    }
 
     const generateAudioOnce = async () => {
       if (singleTurn && typeof singleTurn.message === 'string' && singleTurn.message.trim()) {
@@ -602,9 +827,26 @@ app.post('/api/ai/dialogue-audio', async (req, res) => {
       throw new Error('No se recibió audio generado por la IA.');
     }
 
+    if (slotType === 'free' && !quotaRecord.usedKeys.includes(normalizedQuotaKey)) {
+      quotaRecord.usedKeys.push(normalizedQuotaKey);
+      saveVoiceQuotaMap();
+    } else if (slotType === 'credit' && !quotaRecord.creditKeys.includes(normalizedQuotaKey)) {
+      quotaRecord.creditKeys.push(normalizedQuotaKey);
+      saveVoiceQuotaMap();
+    }
+
+    const usedAfter = quotaRecord.usedKeys.length;
     res.json({
       audioBase64: base64Audio,
       mimeType: 'audio/wav',
+      quota: {
+        used: usedAfter,
+        limit: FREE_DAILY_VOICE_LIMIT,
+        remaining: unlimited ? null : Math.max(0, FREE_DAILY_VOICE_LIMIT - usedAfter),
+        unlimited,
+        usedCredit: slotType === 'credit',
+        slotType,
+      },
     });
   } catch (err) {
     handleGeminiError(err, res);
