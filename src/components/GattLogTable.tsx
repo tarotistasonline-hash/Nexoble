@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Search, Trash2 } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 import { GattLogEntry } from '../types/bluetooth';
 
 interface GattLogTableProps {
@@ -8,6 +9,7 @@ interface GattLogTableProps {
 }
 
 export function GattLogTable({ logs, onClearLogs }: GattLogTableProps) {
+  const { dict } = useI18n();
   const [filterDir, setFilterDir] = useState<'ALL' | 'TX' | 'RX' | 'AI_SYNC'>('ALL');
   const [query, setQuery] = useState('');
 
@@ -23,16 +25,16 @@ export function GattLogTable({ logs, onClearLogs }: GattLogTableProps) {
   });
 
   const directionLabels: Record<'ALL' | 'TX' | 'RX' | 'AI_SYNC', string> = {
-    ALL: 'Todos',
-    TX: 'Enviados',
-    RX: 'Recibidos',
-    AI_SYNC: 'IA ↔ IA',
+    ALL: dict.logs.filterAll,
+    TX: dict.logs.filterTx,
+    RX: dict.logs.filterRx,
+    AI_SYNC: dict.logs.filterAi,
   };
 
   const rowDirectionLabels: Record<'TX' | 'RX' | 'AI_SYNC', string> = {
-    TX: 'Enviado',
-    RX: 'Recibido',
-    AI_SYNC: 'IA ↔ IA',
+    TX: dict.logs.rowTx,
+    RX: dict.logs.rowRx,
+    AI_SYNC: dict.logs.rowAi,
   };
 
   return (
@@ -40,11 +42,9 @@ export function GattLogTable({ logs, onClearLogs }: GattLogTableProps) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-white/[0.08]">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-semibold text-white tracking-tight">
-            Registro de actividad
+            {dict.logs.title}
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Historial automático de todo lo que ocurre con tus dispositivos y diálogos entre IAs
-          </p>
+          <p className="text-sm text-slate-400 mt-1">{dict.logs.subtitle}</p>
         </div>
 
         <button
@@ -54,13 +54,13 @@ export function GattLogTable({ logs, onClearLogs }: GattLogTableProps) {
           className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-200 bg-[#0e1219] border border-white/[0.1] rounded-lg hover:bg-white/[0.06] disabled:opacity-50 transition-colors duration-150 cursor-pointer self-start sm:self-auto whitespace-nowrap"
         >
           <Trash2 className="w-3.5 h-3.5" />
-          <span>Limpiar registro</span>
+          <span>{dict.logs.clearBtn}</span>
         </button>
       </div>
 
       <div className="bg-[#090c11] border border-white/[0.08] rounded-xl px-5 py-3.5 text-xs text-slate-300 leading-relaxed text-justify">
-        <span className="font-medium text-white">¿Para qué sirve esta sección?</span>{' '}
-        Funciona como una libreta o comprobante automático: guarda la hora exacta de cada ajuste aplicado (como cambios de sonido, modo de imagen u optimizaciones), las respuestas que devuelve cada equipo y las charlas de <span className="text-blue-300 font-medium">Diálogo IA ↔ IA</span>. No necesitas configurar nada aquí — en Bluetooth técnico esto se llama <em>GATT</em>, pero solo sirve para consultar qué ocurrió y cuándo.
+        <span className="font-medium text-white">{dict.logs.helpTitle}</span>{' '}
+        {dict.logs.helpBody}
       </div>
 
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
@@ -85,7 +85,7 @@ export function GattLogTable({ logs, onClearLogs }: GattLogTableProps) {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar por dispositivo o lo que ocurrió..."
+            placeholder={dict.logs.searchPlaceholder}
             className="w-full pl-9 pr-3 py-2 text-sm bg-[#0e1219] text-slate-100 border border-white/[0.08] rounded-lg placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
@@ -93,20 +93,18 @@ export function GattLogTable({ logs, onClearLogs }: GattLogTableProps) {
 
       <div className="bg-[#0e1219] border border-white/[0.08] rounded-xl overflow-hidden shadow-xl shadow-black/20">
         {filtered.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-400">
-            Todavía no hay actividad registrada. Aquí aparecerá cada cambio o diálogo que hagas con tus dispositivos.
-          </div>
+          <div className="p-10 text-center text-sm text-slate-400">{dict.logs.empty}</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-white/[0.07] bg-[#090c11] text-xs font-medium text-slate-400">
-                  <th className="py-3 px-4 whitespace-nowrap">Hora</th>
-                  <th className="py-3 px-4 whitespace-nowrap">Movimiento</th>
-                  <th className="py-3 px-4 whitespace-nowrap">Dispositivo</th>
-                  <th className="py-3 px-4 whitespace-nowrap">Medio de conexión</th>
-                  <th className="py-3 px-4 whitespace-nowrap">Código técnico</th>
-                  <th className="py-3 px-4">Qué ocurrió</th>
+                  <th className="py-3 px-4 whitespace-nowrap">{dict.logs.colTime}</th>
+                  <th className="py-3 px-4 whitespace-nowrap">{dict.logs.colMove}</th>
+                  <th className="py-3 px-4 whitespace-nowrap">{dict.logs.colDevice}</th>
+                  <th className="py-3 px-4 whitespace-nowrap">{dict.logs.colChannel}</th>
+                  <th className="py-3 px-4 whitespace-nowrap">{dict.logs.colCode}</th>
+                  <th className="py-3 px-4">{dict.logs.colEvent}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.06] text-xs">

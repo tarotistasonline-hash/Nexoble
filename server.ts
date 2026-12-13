@@ -16,6 +16,142 @@ const PORT = 3000;
 const ADMIN_EMAIL = 'tarotistasonline@gmail.com';
 const FREE_DAILY_VOICE_LIMIT = 3;
 
+type ServerLang = 'es' | 'en' | 'pt' | 'fr' | 'zh';
+
+function resolveServerLang(raw: unknown): ServerLang {
+  if (raw === 'en' || raw === 'pt' || raw === 'fr' || raw === 'zh' || raw === 'es') {
+    return raw;
+  }
+  return 'es';
+}
+
+const SERVER_LANG_CFG: Record<
+  ServerLang,
+  {
+    promptLangName: string;
+    defaultTopic: string;
+    ttsSingleLocalStyle: string;
+    ttsSingleRemoteStyle: string;
+    ttsBatchStyle: string;
+    ttsPairLocalStyle: string;
+    ttsPairRemoteStyle: string;
+    errPromptInvalid: string;
+    errNoConnected: string;
+    errNoInstalledAi: string;
+    errQuotaVoice: string;
+    errNoValidTurns: string;
+    errRateLimit: string;
+    errOverloaded: string;
+    errPermission: string;
+    errBadRequest: string;
+    errGenericAi: string;
+  }
+> = {
+  es: {
+    promptLangName: 'natural Spanish (español claro, cercano y natural)',
+    defaultTopic: 'Coordinar preferencias, compartir ideas y optimizar la experiencia conjunta',
+    ttsSingleLocalStyle: 'Voz clara, cálida y coordinadora en español',
+    ttsSingleRemoteStyle: 'Voz expresiva, técnica y amable en español',
+    ttsBatchStyle: 'Conversacional, natural y clara en español',
+    ttsPairLocalStyle: 'Clara, amable y resolutiva en español',
+    ttsPairRemoteStyle: 'Natural, curiosa y colaborativa en español',
+    errPromptInvalid: 'Debes enviar una instrucción de texto válida.',
+    errNoConnected: 'Conecta al menos un dispositivo Bluetooth para ejecutar el análisis.',
+    errNoInstalledAi:
+      'El dispositivo seleccionado no cuenta con una inteligencia artificial instalada para dialogar.',
+    errQuotaVoice:
+      'Alcanzaste los 3 diálogos con voz gratis de hoy. Puedes seguir generando diálogos ilimitados en modo texto o ampliar tu capacidad en Planes y Cuenta.',
+    errNoValidTurns: 'No hay mensajes válidos para convertir a audio.',
+    errRateLimit:
+      'Se alcanzó el límite temporal de consultas a la IA. Inténtalo de nuevo en unos momentos.',
+    errOverloaded:
+      'El servicio de inteligencia artificial está con alta demanda en este momento. Vuelve a intentarlo en unos segundos.',
+    errPermission: 'La clave de Gemini no tiene permiso para esta operación.',
+    errBadRequest: 'La solicitud o clave de Gemini no es válida.',
+    errGenericAi: 'No se pudo obtener respuesta de la IA en este momento. Inténtalo de nuevo.',
+  },
+  en: {
+    promptLangName: 'natural, clear, friendly English',
+    defaultTopic: 'Coordinate preferences, share ideas, and optimize the joint experience',
+    ttsSingleLocalStyle: 'Clear, warm, coordinating voice in natural English',
+    ttsSingleRemoteStyle: 'Expressive, technical, and friendly voice in natural English',
+    ttsBatchStyle: 'Conversational, natural, and clear in English',
+    ttsPairLocalStyle: 'Clear, friendly, and decisive voice in English',
+    ttsPairRemoteStyle: 'Natural, curious, and collaborative voice in English',
+    errPromptInvalid: 'Please provide a valid text instruction.',
+    errNoConnected: 'Connect at least one device to run the analysis.',
+    errNoInstalledAi: 'The selected device does not have an AI installed for dialogue.',
+    errQuotaVoice:
+      'You reached today’s limit of 3 free voiced dialogues. You can keep using unlimited text dialogue or upgrade in Plans & Account.',
+    errNoValidTurns: 'No valid messages to convert into audio.',
+    errRateLimit: 'AI rate limit temporarily reached. Please try again shortly.',
+    errOverloaded: 'The AI service is experiencing high demand right now. Please try again in a few seconds.',
+    errPermission: 'The AI key does not have permission for this operation.',
+    errBadRequest: 'The AI request is invalid.',
+    errGenericAi: 'Could not get a response from AI right now. Please try again.',
+  },
+  pt: {
+    promptLangName: 'natural Brazilian Portuguese (português claro e natural)',
+    defaultTopic: 'Coordenar preferências, trocar ideias e otimizar a experiência conjunta',
+    ttsSingleLocalStyle: 'Voz clara, acolhedora e coordenadora em português brasileiro natural',
+    ttsSingleRemoteStyle: 'Voz expressiva, técnica e gentil em português brasileiro natural',
+    ttsBatchStyle: 'Conversacional, natural e clara em português brasileiro',
+    ttsPairLocalStyle: 'Clara, gentil e objetiva em português brasileiro',
+    ttsPairRemoteStyle: 'Natural, curiosa e colaborativa em português brasileiro',
+    errPromptInvalid: 'Envie uma instrução de texto válida.',
+    errNoConnected: 'Conecte pelo menos um dispositivo para executar a análise.',
+    errNoInstalledAi: 'O dispositivo selecionado não possui inteligência artificial instalada para dialogar.',
+    errQuotaVoice:
+      'Você atingiu o limite de 3 diálogos com voz gratuitos de hoje. Você pode continuar usando o diálogo em texto ilimitado ou ampliar em Planos e Conta.',
+    errNoValidTurns: 'Não há mensagens válidas para converter em áudio.',
+    errRateLimit: 'Limite temporário de consultas à IA atingido. Tente novamente em instantes.',
+    errOverloaded: 'O serviço de inteligência artificial está com alta demanda agora. Tente em alguns segundos.',
+    errPermission: 'A chave de IA não tem permissão para esta operação.',
+    errBadRequest: 'A solicitação para a IA não é válida.',
+    errGenericAi: 'Não foi possível obter resposta da IA agora. Tente novamente.',
+  },
+  fr: {
+    promptLangName: 'natural, clear, warm French (français naturel et fluide)',
+    defaultTopic: 'Coordonner les préférences, échanger des idées et optimiser l’expérience commune',
+    ttsSingleLocalStyle: 'Voix claire, chaleureuse et coordinatrice en français naturel',
+    ttsSingleRemoteStyle: 'Voix expressive, technique et aimable en français naturel',
+    ttsBatchStyle: 'Conversationnelle, naturelle et claire en français',
+    ttsPairLocalStyle: 'Claire, aimable et posée en français',
+    ttsPairRemoteStyle: 'Naturelle, curieuse et collaborative en français',
+    errPromptInvalid: 'Veuillez envoyer une instruction textuelle valide.',
+    errNoConnected: 'Connectez au moins un appareil pour lancer l’analyse.',
+    errNoInstalledAi: 'L’appareil sélectionné ne dispose pas d’une IA installée pour dialoguer.',
+    errQuotaVoice:
+      'Vous avez atteint les 3 dialogues vocaux gratuits d’aujourd’hui. Vous pouvez continuer en texte illimité ou passer à un forfait dans Offres et Compte.',
+    errNoValidTurns: 'Aucun message valide à convertir en audio.',
+    errRateLimit: 'Limite temporaire de requêtes IA atteinte. Veuillez réessayer dans quelques instants.',
+    errOverloaded: 'Le service d’intelligence artificielle connaît une forte demande. Réessayez dans quelques secondes.',
+    errPermission: 'La clé IA n’a pas l’autorisation pour cette opération.',
+    errBadRequest: 'La requête IA est invalide.',
+    errGenericAi: 'Impossible d’obtenir une réponse de l’IA pour le moment. Veuillez réessayer.',
+  },
+  zh: {
+    promptLangName: 'natural Simplified Mandarin Chinese (自然流畅的简体中文 / 普通话)',
+    defaultTopic: '协调偏好、交流想法并优化多设备共同体验',
+    ttsSingleLocalStyle: '自然清晰、温暖沉稳的普通话协调女声',
+    ttsSingleRemoteStyle: '富有表现力、友好专业且自然的普通话男声',
+    ttsBatchStyle: '自然流畅、清晰对话式的普通话语音',
+    ttsPairLocalStyle: '清晰、友善、果断的普通话语音',
+    ttsPairRemoteStyle: '自然、好奇、乐于协作的普通话语音',
+    errPromptInvalid: '请发送有效的文本指令。',
+    errNoConnected: '请至少连接一台设备以运行分析。',
+    errNoInstalledAi: '所选设备未安装可用于对话的人工智能。',
+    errQuotaVoice:
+      '您已用完今天 3 次免费语音对话。您可以继续无限制使用文字对话，或在“套餐与账户”中升级。',
+    errNoValidTurns: '没有可转换为语音的有效消息。',
+    errRateLimit: 'AI 查询暂时达到上限，请稍后再试。',
+    errOverloaded: '人工智能服务当前请求较多，请在几秒后重试。',
+    errPermission: 'AI 密钥没有执行此操作的权限。',
+    errBadRequest: 'AI 请求格式或参数无效。',
+    errGenericAi: '暂时无法获取 AI 回复，请稍后重试。',
+  },
+};
+
 interface FirebasePublicConfig {
   projectId?: string;
   apiKey?: string;
@@ -173,6 +309,156 @@ function getActorQuotaRecord(actorKey: string): VoiceQuotaRecord {
   return current;
 }
 
+interface ServerUserEntitlement {
+  credits: number;
+  proExpiresAt: number | null;
+  updatedAt: number;
+}
+
+interface RedeemedPaymentRecord {
+  uid: string;
+  plan: 'pack' | 'pro';
+  provider: 'paypal' | 'mercadopago';
+  amount: string;
+  redeemedAt: number;
+}
+
+interface ServerEntitlementsFile {
+  users: Record<string, ServerUserEntitlement>;
+  redeemed: Record<string, RedeemedPaymentRecord>;
+}
+
+const ENTITLEMENTS_FILE = path.resolve(__dirname, 'server_entitlements.json');
+
+function loadEntitlements(): ServerEntitlementsFile {
+  try {
+    if (fs.existsSync(ENTITLEMENTS_FILE)) {
+      const raw = fs.readFileSync(ENTITLEMENTS_FILE, 'utf-8');
+      const parsed = JSON.parse(raw) as Partial<ServerEntitlementsFile>;
+      if (parsed && typeof parsed === 'object') {
+        return {
+          users: parsed.users && typeof parsed.users === 'object' ? parsed.users : {},
+          redeemed: parsed.redeemed && typeof parsed.redeemed === 'object' ? parsed.redeemed : {},
+        };
+      }
+    }
+  } catch {
+    // Continuar con registro vacío
+  }
+  return { users: {}, redeemed: {} };
+}
+
+const serverEntitlements = loadEntitlements();
+
+function saveEntitlements() {
+  try {
+    fs.writeFileSync(ENTITLEMENTS_FILE, JSON.stringify(serverEntitlements, null, 2), 'utf-8');
+  } catch {
+    // Error de escritura no crítico
+  }
+}
+
+function getEffectiveUserState(
+  verifiedUser: VerifiedFirebaseUser | null,
+  firestorePlan: { plan: 'free' | 'pack' | 'pro'; voiceCredits: number } | null
+) {
+  const serverEnt = verifiedUser ? serverEntitlements.users[verifiedUser.uid] : undefined;
+  const serverCredits = Math.max(0, serverEnt?.credits ?? 0);
+  const firestoreCredits = Math.max(0, firestorePlan?.voiceCredits ?? 0);
+  const serverProExpiresAt =
+    serverEnt?.proExpiresAt && serverEnt.proExpiresAt > Date.now() ? serverEnt.proExpiresAt : null;
+  const serverProActive = Boolean(serverProExpiresAt);
+  const firestoreProActive = firestorePlan?.plan === 'pro';
+  const totalCredits = serverCredits + firestoreCredits;
+  const plan: 'free' | 'pack' | 'pro' =
+    firestoreProActive || serverProActive
+      ? 'pro'
+      : totalCredits > 0 || firestorePlan?.plan === 'pack'
+        ? 'pack'
+        : 'free';
+
+  return {
+    plan,
+    totalCredits,
+    serverCredits,
+    firestoreCredits,
+    proExpiresAt: serverProExpiresAt,
+  };
+}
+
+function resolveAppBaseUrl(req: express.Request): string {
+  const configured = process.env.APP_URL?.trim().replace(/\/+$/, '');
+  if (configured && /^https?:\/\//i.test(configured)) {
+    return configured;
+  }
+  const forwardedProto = (req.header('x-forwarded-proto') || '').split(',')[0].trim();
+  const proto = forwardedProto || req.protocol || 'https';
+  const host = req.get('host') || `localhost:${PORT}`;
+  return `${proto}://${host}`;
+}
+
+function getPayPalApiBase(): string {
+  return process.env.PAYPAL_SANDBOX === 'true'
+    ? 'https://api-m.sandbox.paypal.com'
+    : 'https://api-m.paypal.com';
+}
+
+async function getPayPalAccessToken(): Promise<string> {
+  const clientId = process.env.PAYPAL_CLIENT_ID?.trim();
+  const clientSecret = process.env.PAYPAL_CLIENT_SECRET?.trim();
+  if (!clientId || !clientSecret) {
+    throw new Error('PayPal automático no está configurado todavía en el servidor.');
+  }
+  const creds = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
+  const res = await fetch(`${getPayPalApiBase()}/v1/oauth2/token`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Basic ${creds}`,
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: 'grant_type=client_credentials',
+    signal: AbortSignal.timeout(10000),
+  });
+  const data = (await res.json().catch(() => null)) as { access_token?: string; error_description?: string } | null;
+  if (!res.ok || !data?.access_token) {
+    throw new Error(data?.error_description || 'No se pudo autenticar con PayPal.');
+  }
+  return data.access_token;
+}
+
+function grantServerEntitlement(
+  uid: string,
+  plan: 'pack' | 'pro',
+  redeemKey: string,
+  provider: 'paypal' | 'mercadopago',
+  amount: string
+) {
+  const current = serverEntitlements.users[uid] || {
+    credits: 0,
+    proExpiresAt: null,
+    updatedAt: Date.now(),
+  };
+
+  if (plan === 'pack') {
+    current.credits = Math.min(100000, (current.credits || 0) + 100);
+  } else {
+    const baseTime = current.proExpiresAt && current.proExpiresAt > Date.now() ? current.proExpiresAt : Date.now();
+    current.proExpiresAt = baseTime + 30 * 24 * 60 * 60 * 1000;
+  }
+  current.updatedAt = Date.now();
+
+  serverEntitlements.users[uid] = current;
+  serverEntitlements.redeemed[redeemKey] = {
+    uid,
+    plan,
+    provider,
+    amount,
+    redeemedAt: Date.now(),
+  };
+  saveEntitlements();
+  return current;
+}
+
 function parseAIJsonResponse(rawText: string | undefined): any {
   if (!rawText) return {};
   let cleaned = rawText.trim();
@@ -276,15 +562,15 @@ async function generateContentWithRetry(
   throw lastErr;
 }
 
-function handleGeminiError(err: unknown, res: express.Response) {
+function handleGeminiError(err: unknown, res: express.Response, lang: ServerLang = 'es') {
+  const cfg = SERVER_LANG_CFG[lang];
   const rawMessage =
-    err instanceof Error ? err.message : 'Error al comunicarse con el servicio de inteligencia artificial.';
+    err instanceof Error ? err.message : cfg.errGenericAi;
 
   if (rawMessage.includes('RESOURCE_EXHAUSTED') || rawMessage.includes('429')) {
     console.warn('Gemini API quota reached (429 RESOURCE_EXHAUSTED).');
     res.status(429).json({
-      error:
-        'Se alcanzó el límite temporal de consultas a la IA. Inténtalo de nuevo en unos momentos o revisa tu clave en Ajustes > Secrets.',
+      error: cfg.errRateLimit,
     });
     return;
   }
@@ -296,8 +582,7 @@ function handleGeminiError(err: unknown, res: express.Response) {
   ) {
     console.warn('Gemini API temporarily overloaded (503 UNAVAILABLE).');
     res.status(503).json({
-      error:
-        'El servicio de inteligencia artificial está con alta demanda en este momento. Vuelve a intentarlo en unos segundos.',
+      error: cfg.errOverloaded,
     });
     return;
   }
@@ -305,8 +590,7 @@ function handleGeminiError(err: unknown, res: express.Response) {
   if (rawMessage.includes('PERMISSION_DENIED') || rawMessage.includes('403')) {
     console.warn('Gemini API permission denied (403).');
     res.status(403).json({
-      error:
-        'La clave de Gemini no tiene permiso para esta operación. Verifica la clave en Ajustes > Secrets.',
+      error: cfg.errPermission,
     });
     return;
   }
@@ -314,14 +598,13 @@ function handleGeminiError(err: unknown, res: express.Response) {
   if (rawMessage.includes('API_KEY_INVALID') || rawMessage.includes('400')) {
     console.warn('Gemini API invalid request or key (400).');
     res.status(400).json({
-      error:
-        'La solicitud o clave de Gemini no es válida. Revisa tu clave en Ajustes > Secrets.',
+      error: cfg.errBadRequest,
     });
     return;
   }
 
   console.error('Gemini API error:', rawMessage);
-  res.status(500).json({ error: 'No se pudo obtener respuesta de la IA en este momento. Inténtalo de nuevo.' });
+  res.status(500).json({ error: cfg.errGenericAi });
 }
 
 const deviceChangesSchema = {
@@ -366,10 +649,12 @@ const actionItemSchema = {
 };
 
 app.post('/api/ai/command', async (req, res) => {
+  const lang = resolveServerLang(req.body?.lang);
+  const cfg = SERVER_LANG_CFG[lang];
   try {
     const { prompt, devices, activeDeviceId, history } = req.body ?? {};
     if (!prompt || typeof prompt !== 'string') {
-      res.status(400).json({ error: 'Debes enviar una instrucción de texto válida.' });
+      res.status(400).json({ error: cfg.errPromptInvalid });
       return;
     }
 
@@ -385,13 +670,15 @@ app.post('/api/ai/command', async (req, res) => {
           role: 'user',
           parts: [
             {
-              text: `Contexto actual de dispositivos Bluetooth conectados:
+              text: `Target response language: ${cfg.promptLangName}
+
+Connected Bluetooth/Internet devices context:
 ${JSON.stringify(connectedDevices, null, 2)}
 
-Dispositivo seleccionado en pantalla: ${activeDeviceId || 'ninguno'}
-Historial reciente de conversación: ${JSON.stringify(Array.isArray(history) ? history.slice(-6) : [])}
+Currently selected device on screen: ${activeDeviceId || 'none'}
+Recent conversation history: ${JSON.stringify(Array.isArray(history) ? history.slice(-6) : [])}
 
-Solicitud del usuario:
+User request:
 "${prompt}"`,
             },
           ],
@@ -404,25 +691,25 @@ Reglas estrictas:
 1. Solo puedes modificar dispositivos que aparezcan con "connected": true en el contexto y usando exactamente su "deviceId" (el campo "id"). Nunca inventes ni supongas dispositivos que no estén en la lista.
 2. Evita respuestas obvias o superficiales como simplemente "baja el brillo" o "activa No Molestar", salvo que el usuario lo pida explícitamente. Prioriza recomendaciones técnicas reales y útiles según la marca o tipo de equipo (por ejemplo: desactivar interpolación/suavizado de movimiento en TVs como TruMotion/Auto Motion Plus, activar diálogo claro o nivelador de volumen, revisar apps en segundo plano, carga adaptativa hasta 80-85%, tasa de refresco adaptativa, sincronía de audio HDMI/Bluetooth).
 3. Si el usuario pide sugerencias o pregunta cómo resolver un problema en su celular o TV, explica los pasos exactos dentro del menú del dispositivo en "reply" (dejando "actions": [] si no pidió cambiar nada todavía) o incluye un ajuste directo en "actions" solo si aplica claramente a los controles conectados.
-4. Si el usuario pregunta cómo conectar otro celular o TV, devuelve "actions": [] y explica únicamente los pasos reales de NexoBLE: pulsar el botón "Vincular equipo" arriba a la derecha y elegir "Bluetooth" o "Vía Internet (Código privado)" (donde aparece el código QR y el enlace para abrir en el otro dispositivo). Nunca inventes direcciones URL, direcciones Bluetooth, puertos ni menús inexistentes.
-5. No inventes campos fuera del esquema de "changes". Incluye en "changes" únicamente las propiedades que realmente deban cambiar.
-6. Responde siempre en español natural, directo, cercano y sin tecnicismos innecesarios.`,
+4. Si el usuario pregunta cómo conectar otro celular o TV, devuelve "actions": [] y explica únicamente los pasos reales de NexoBLE ("Bluetooth" o "Vía Internet" / QR). Nunca inventes direcciones URL, direcciones Bluetooth, puertos ni menús inexistentes.
+5. No inventes campos fuera del esquema de "changes". En "changes.playback" usa exactamente "playing", "paused" o "stopped". En "changes.mode" conserva tokens estándar como "Cine", "Estándar", "Deporte", "Noche", "Enfoque" o "Ahorro".
+6. CRITICAL LANGUAGE RULE: Write ALL human-readable fields ("reply", "actions[].reason", "proactiveNote") strictly in ${cfg.promptLangName}.`,
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,
           properties: {
             reply: {
               type: Type.STRING,
-              description: 'Respuesta conversacional clara para el usuario explicando las acciones tomadas o sugerencias',
+              description: 'Conversational answer in the requested target language explaining actions or tips',
             },
             actions: {
               type: Type.ARRAY,
               items: actionItemSchema,
-              description: 'Lista de mutaciones exactas a enviar por Bluetooth GATT',
+              description: 'Exact state mutations to send to connected devices',
             },
             proactiveNote: {
               type: Type.STRING,
-              description: 'Sugerencia opcional breve de mejora adicional que detectes',
+              description: 'Optional brief additional improvement tip in the requested language',
             },
           },
           required: ['reply', 'actions'],
@@ -433,11 +720,13 @@ Reglas estrictas:
     const parsed = parseAIJsonResponse(response.text);
     res.json(parsed);
   } catch (err) {
-    handleGeminiError(err, res);
+    handleGeminiError(err, res, lang);
   }
 });
 
 app.post('/api/ai/autonomous', async (req, res) => {
+  const lang = resolveServerLang(req.body?.lang);
+  const cfg = SERVER_LANG_CFG[lang];
   try {
     const { devices, context, mode } = req.body ?? {};
     const autonomousMode: 'suggest' | 'apply' = mode === 'suggest' ? 'suggest' : 'apply';
@@ -446,25 +735,26 @@ app.post('/api/ai/autonomous', async (req, res) => {
       : [];
 
     if (connectedDevices.length === 0) {
-      res.status(400).json({ error: 'Conecta al menos un dispositivo Bluetooth para ejecutar el análisis.' });
+      res.status(400).json({ error: cfg.errNoConnected });
       return;
     }
 
     const ai = getGeminiClient();
     const response = await generateContentWithRetry(ai, (model) => ({
       model,
-      contents: `Modo solicitado: ${
+      contents: `Target response language: ${cfg.promptLangName}
+Requested mode: ${
         autonomousMode === 'suggest'
-          ? 'SUGERENCIAS SIN APLICAR TODAVÍA (el usuario quiere consejos técnicos reales y mejoras concretas para elegir)'
-          : 'OPTIMIZACIÓN Y APLICACIÓN DIRECTA'
+          ? 'SUGGESTIONS ONLY (no direct mutations yet; user wants practical technical recommendations to review)'
+          : 'DIRECT OPTIMIZATION & APPLY'
       }.
 
-Evalúa los dispositivos conectados y entrega mejoras técnicas valiosas para el día a día (vida útil de batería, fluidez del sistema, calibración natural de imagen en TV sin efecto telenovela, claridad de voces sobre música/efectos, y prevención de desgaste o consumo oculto).
+Evaluate connected devices and provide valuable day-to-day technical improvements (battery longevity, smoothness, natural TV picture calibration without soap-opera effect, dialogue clarity over loud effects/music, preventing hidden battery drain).
 
-Contexto actual:
+Current context:
 ${JSON.stringify(context ?? {}, null, 2)}
 
-Dispositivos conectados:
+Connected devices:
 ${JSON.stringify(connectedDevices, null, 2)}`,
       config: {
         systemInstruction: `Eres Nexo IA operando como asesor técnico de confianza para celulares y Smart TVs en NexoBLE.
@@ -473,21 +763,21 @@ IMPORTANTE: NO propongas obviedades que cualquiera hace solo (como "baja el bril
 - En Smart TVs: desactivar suavizado de movimiento ("efecto telenovela" / TruMotion / Auto Motion Plus), pasar de modo Vívido/Dinámico saturado a Estándar o Cine cálido para fidelidad real, activar realce de diálogos / nivelador nocturno de audio para que las voces no queden tapadas por efectos, revisar HDMI-CEC o ahorro de panel.
 - En celulares: proteger la salud de la batería (carga adaptativa o límite 80-85%), restringir batería en apps con alto uso en segundo plano, desactivar búsqueda constante de Wi-Fi/Bluetooth en segundo plano, usar tasa de refresco adaptativa para ganar horas de pantalla sin perder fluidez.
 Reglas estrictas:
-- Si el modo es "SUGERENCIAS SIN APLICAR TODAVÍA": deja "actions": [] vacío y entrega de 3 a 5 tarjetas en "suggestions" concretas y accionables para la marca/tipo de equipo conectado. Solo incluye "changes" en una sugerencia si realmente aporta un cambio técnico útil mediante NexoBLE (por ejemplo, cambiar modo de imagen/audio, temperatura de color a 6500K natural, activar audio espacial o ahorro energético); para pasos propios de los ajustes del celular o TV, omite "changes" y explica exactamente qué opción tocar en el equipo.
-- Si el modo es "OPTIMIZACIÓN Y APLICACIÓN DIRECTA": aplica mejoras útiles seguras en "actions" y además entrega en "suggestions" las recomendaciones prácticas clave para el celular o la TV.
-- Usa exactamente los "id" de los dispositivos conectados en "deviceId".
-- Responde siempre en español claro, práctico y sin relleno.`,
+- Si el modo es "SUGGESTIONS ONLY": deja "actions": [] vacío y entrega de 3 a 5 tarjetas en "suggestions" concretas y accionables para la marca/tipo de equipo conectado. Solo incluye "changes" en una sugerencia si realmente aporta un cambio técnico útil mediante NexoBLE; para pasos propios de los ajustes del celular o TV, omite "changes" y explica exactamente qué opción tocar en el equipo.
+- Si el modo es "DIRECT OPTIMIZATION & APPLY": aplica mejoras útiles seguras en "actions" y además entrega en "suggestions" las recomendaciones prácticas clave.
+- Usa exactamente los "id" de los dispositivos conectados en "deviceId". En "changes.playback" usa "playing"/"paused"/"stopped" y en "changes.mode" conserva los tokens estándar ("Cine", "Estándar", "Deporte", "Noche", "Enfoque", "Ahorro").
+- CRITICAL LANGUAGE RULE: Write ALL human-readable fields ("summary", "rationale", "actions[].reason", "suggestions[].category", "suggestions[].title", "suggestions[].recommendation") strictly in ${cfg.promptLangName}.`,
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,
           properties: {
             summary: {
               type: Type.STRING,
-              description: 'Título breve resumiendo el diagnóstico u optimización',
+              description: 'Brief diagnostic or optimization title in the target language',
             },
             rationale: {
               type: Type.STRING,
-              description: 'Explicación clara del análisis realizado sobre los dispositivos conectados',
+              description: 'Clear explanation of the analysis in the target language',
             },
             actions: {
               type: Type.ARRAY,
@@ -495,7 +785,7 @@ Reglas estrictas:
             },
             suggestions: {
               type: Type.ARRAY,
-              description: 'Lista de recomendaciones específicas por dispositivo (aplicables con un clic o consejos prácticos del equipo)',
+              description: 'List of device-specific recommendations in the target language',
               items: {
                 type: Type.OBJECT,
                 properties: {
@@ -503,7 +793,7 @@ Reglas estrictas:
                   deviceName: { type: Type.STRING },
                   category: {
                     type: Type.STRING,
-                    description: 'Categoría breve: Energía y batería, Imagen y vista, Audio, o Rendimiento y confort',
+                    description: 'Short category label in the target language',
                   },
                   title: { type: Type.STRING },
                   recommendation: { type: Type.STRING },
@@ -521,52 +811,55 @@ Reglas estrictas:
     const parsed = parseAIJsonResponse(response.text);
     res.json(parsed);
   } catch (err) {
-    handleGeminiError(err, res);
+    handleGeminiError(err, res, lang);
   }
 });
 
 app.post('/api/ai/dialogue', async (req, res) => {
+  const lang = resolveServerLang(req.body?.lang);
+  const cfg = SERVER_LANG_CFG[lang];
   try {
     const { topic, device, allDevices, previousMessages, transport } = req.body ?? {};
     if (!device || !device.hasInstalledAI) {
       res.status(400).json({
-        error: 'El dispositivo seleccionado no cuenta con una inteligencia artificial instalada para dialogar.',
+        error: cfg.errNoInstalledAi,
       });
       return;
     }
 
     const activeTransport =
       transport === 'internet'
-        ? 'Conexión vía Internet (Puente IP / WebSocket-HTTP)'
+        ? 'Internet Bridge (IP / WebSocket-HTTP)'
         : transport === 'hybrid'
-          ? 'Canal Híbrido (Bluetooth GATT + Respaldo Internet)'
-          : 'Bluetooth GATT directo';
+          ? 'Hybrid Channel (Bluetooth GATT + Internet fallback)'
+          : 'Direct Bluetooth GATT';
 
     const ai = getGeminiClient();
     const response = await generateContentWithRetry(ai, (model) => ({
       model,
-      contents: `Canal de comunicación activo: ${activeTransport}
-Tema o propósito del intercambio de ideas solicitado por el usuario:
-"${topic || 'Coordinar preferencias, compartir ideas y optimizar la experiencia conjunta'}"
+      contents: `Target dialogue language: ${cfg.promptLangName}
+Active communication channel: ${activeTransport}
+Topic or user intervention:
+"${topic || cfg.defaultTopic}"
 
-Dispositivo remoto con IA instalada:
+Remote AI-enabled device:
 ${JSON.stringify(device, null, 2)}
 
-Otros dispositivos conectados en el entorno:
+Other connected devices in environment:
 ${JSON.stringify(allDevices ?? [], null, 2)}
 
-Mensajes previos en esta sesión de diálogo IA↔IA:
+Previous messages in this AI-to-AI session:
 ${JSON.stringify(Array.isArray(previousMessages) ? previousMessages.slice(-8) : [], null, 2)}`,
       config: {
-        systemInstruction: `Simulas y ejecutas un protocolo real de intercambio de ideas a través de ${activeTransport} entre dos inteligencias artificiales distintas:
+        systemInstruction: `Simulas y ejecutas un protocolo real de intercambio de ideas a través de ${activeTransport} entre dos inteligencias artificiales distintas (y el usuario puede intervenir libremente con nuevos temas):
 1. "Nexo IA" (la IA principal del controlador del usuario, centrada en la intención global del usuario y el confort de todo el hogar/dispositivos).
-2. "${device.aiProfile?.name || 'IA del Dispositivo'}" (la inteligencia instalada dentro de "${device.name}", con rol: "${device.aiProfile?.persona || 'Asistente residente del dispositivo'}", especializada en las capacidades, sensores y contexto local de ese dispositivo).
+2. "${device.aiProfile?.name || 'Remote AI'}" (la inteligencia instalada dentro de "${device.name}", con rol: "${device.aiProfile?.persona || 'Device resident assistant'}", especializada en las capacidades, sensores y contexto local de ese dispositivo).
 
 Instrucciones del intercambio:
-- Genera una conversación constructiva, inteligente y natural de 4 turnos alternados (local_ai -> remote_ai -> local_ai -> remote_ai) donde ambas IAs intercambien ideas reales, contrasten criterios (por ejemplo: calidad visual vs. descanso ocular, ahorro de batería del celular vs. sincronización multimedia, recomendaciones de contenido o ajustes finos) y lleguen a un acuerdo práctico.
-- Incluye para cada turno un breve "blePacketPreview" técnico realista acorde al canal activo (si es Bluetooth: "GATT_NOTIFY [0xFFE1] INTENT=..."; si es Internet: "HTTPS_BRIDGE [ROOM_SYNC] INTENT=..."; si es Híbrido: "BLE+IP_SYNC [...]").
-- Si del intercambio surge un acuerdo aplicable a los dispositivos, inclúyelo en "agreedActions". Si es puramente un intercambio de ideas o lluvia de ideas, deja "agreedActions" vacío o con ajustes sutiles si aplican.
-- Todo el diálogo debe estar en español natural.`,
+- Genera una conversación constructiva, viva, inteligente y natural de 4 turnos alternados (local_ai -> remote_ai -> local_ai -> remote_ai) donde ambas IAs respondan directamente al usuario si intervino, intercambien ideas reales, contrasten criterios y lleguen a un acuerdo práctico.
+- Incluye para cada turno un breve "blePacketPreview" técnico realista acorde al canal activo (Bluetooth: "GATT_NOTIFY [0xFFE1] INTENT=..."; Internet: "HTTPS_BRIDGE [ROOM_SYNC] INTENT=..."; Híbrido: "BLE+IP_SYNC [...]").
+- Si del intercambio surge un acuerdo aplicable a los dispositivos, inclúyelo en "agreedActions". Si es puramente lluvia de ideas o charla, deja "agreedActions" vacío o con ajustes sutiles si aplican.
+- CRITICAL LANGUAGE RULE: Every single turn "message" and "consensusSummary" and "agreedActions[].reason" MUST be written completely in ${cfg.promptLangName}.`,
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,
@@ -578,7 +871,7 @@ Instrucciones del intercambio:
                 properties: {
                   speaker: {
                     type: Type.STRING,
-                    description: 'Debe ser exactamente "local_ai" o "remote_ai"',
+                    description: 'Must be exactly "local_ai" or "remote_ai"',
                   },
                   speakerName: { type: Type.STRING },
                   message: { type: Type.STRING },
@@ -589,12 +882,12 @@ Instrucciones del intercambio:
             },
             consensusSummary: {
               type: Type.STRING,
-              description: 'Conclusión o idea acordada entre ambas inteligencias artificiales',
+              description: 'Summary of consensus or shared idea in the target language',
             },
             agreedActions: {
               type: Type.ARRAY,
               items: actionItemSchema,
-              description: 'Cambios técnicos acordados tras el diálogo entre las dos IAs',
+              description: 'Technical changes agreed after the AI dialogue',
             },
           },
           required: ['turns', 'consensusSummary', 'agreedActions'],
@@ -605,7 +898,7 @@ Instrucciones del intercambio:
     const parsed = parseAIJsonResponse(response.text);
     res.json(parsed);
   } catch (err) {
-    handleGeminiError(err, res);
+    handleGeminiError(err, res, lang);
   }
 });
 
@@ -615,10 +908,11 @@ app.get('/api/quota/status', async (req, res) => {
     verifiedUser?.emailVerified && verifiedUser.email === ADMIN_EMAIL
   );
   const userPlan = verifiedUser ? await fetchFirestoreUserPlan(verifiedUser) : null;
+  const effective = getEffectiveUserState(verifiedUser, userPlan);
   const actorKey = resolveQuotaActorKey(req, verifiedUser);
   const record = getActorQuotaRecord(actorKey);
   const used = record.usedKeys.length;
-  const unlimited = isAdmin || userPlan?.plan === 'pro';
+  const unlimited = isAdmin || effective.plan === 'pro';
   const remaining = unlimited ? null : Math.max(0, FREE_DAILY_VOICE_LIMIT - used);
 
   res.json({
@@ -627,13 +921,342 @@ app.get('/api/quota/status', async (req, res) => {
     remaining,
     unlimited,
     isAdmin,
-    plan: userPlan?.plan || 'free',
-    voiceCredits: userPlan?.voiceCredits ?? 0,
+    plan: effective.plan,
+    voiceCredits: effective.totalCredits,
+    proExpiresAt: effective.proExpiresAt,
     date: record.date,
   });
 });
 
+app.get('/api/payments/providers', (_req, res) => {
+  res.json({
+    paypalApiReady: Boolean(
+      process.env.PAYPAL_CLIENT_ID?.trim() && process.env.PAYPAL_CLIENT_SECRET?.trim()
+    ),
+    mercadopagoApiReady: Boolean(process.env.MP_ACCESS_TOKEN?.trim()),
+  });
+});
+
+app.post('/api/payments/create-checkout', async (req, res) => {
+  try {
+    const verifiedUser = await verifyFirebaseIdToken(req);
+    if (!verifiedUser) {
+      res.status(401).json({ error: 'Debes iniciar sesión con Google antes de iniciar el pago automático.' });
+      return;
+    }
+
+    const { provider, plan } = req.body ?? {};
+    if (plan !== 'pack' && plan !== 'pro') {
+      res.status(400).json({ error: 'Plan de pago inválido.' });
+      return;
+    }
+    if (provider !== 'paypal' && provider !== 'mercadopago') {
+      res.status(400).json({ error: 'Proveedor de pago inválido.' });
+      return;
+    }
+
+    const baseUrl = resolveAppBaseUrl(req);
+    const title = plan === 'pro' ? 'NexoBLE Pro — Pase 30 días' : 'NexoBLE — Pack 100 Voces';
+    const usdAmount = plan === 'pro' ? '4.99' : '2.99';
+
+    if (provider === 'paypal') {
+      const accessToken = await getPayPalAccessToken();
+      const orderRes = await fetch(`${getPayPalApiBase()}/v2/checkout/orders`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          intent: 'CAPTURE',
+          purchase_units: [
+            {
+              reference_id: plan,
+              custom_id: `${verifiedUser.uid}:${plan}`,
+              description: title,
+              amount: {
+                currency_code: 'USD',
+                value: usdAmount,
+              },
+            },
+          ],
+          application_context: {
+            brand_name: 'NexoBLE',
+            shipping_preference: 'NO_SHIPPING',
+            user_action: 'PAY_NOW',
+            return_url: `${baseUrl}/?payment_provider=paypal&payment_plan=${plan}`,
+            cancel_url: `${baseUrl}/?payment_status=cancelled`,
+          },
+        }),
+        signal: AbortSignal.timeout(12000),
+      });
+
+      const orderData = (await orderRes.json().catch(() => null)) as {
+        id?: string;
+        links?: { rel?: string; href?: string }[];
+        message?: string;
+      } | null;
+
+      const approvalUrl = orderData?.links?.find((l) => l.rel === 'approve')?.href;
+      if (!orderRes.ok || !approvalUrl) {
+        throw new Error(orderData?.message || 'PayPal no devolvió un enlace de aprobación válido.');
+      }
+      res.json({ approvalUrl, orderId: orderData?.id });
+      return;
+    }
+
+    const mpToken = process.env.MP_ACCESS_TOKEN?.trim();
+    if (!mpToken) {
+      throw new Error('Mercado Pago automático no está configurado todavía en el servidor.');
+    }
+    const currencyId = (process.env.MP_CURRENCY_ID || 'USD').trim().toUpperCase();
+    const mpPrice =
+      plan === 'pro'
+        ? Number(process.env.MP_PRO_PRICE || 4.99)
+        : Number(process.env.MP_PACK_PRICE || 2.99);
+
+    const prefRes = await fetch('https://api.mercadopago.com/checkout/preferences', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${mpToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        items: [
+          {
+            id: `nexoble-${plan}`,
+            title,
+            quantity: 1,
+            currency_id: currencyId,
+            unit_price: Number.isFinite(mpPrice) && mpPrice > 0 ? mpPrice : Number(usdAmount),
+          },
+        ],
+        external_reference: `${verifiedUser.uid}:${plan}:${randomBytes(4).toString('hex')}`,
+        back_urls: {
+          success: `${baseUrl}/?payment_provider=mercadopago&payment_plan=${plan}`,
+          failure: `${baseUrl}/?payment_status=cancelled`,
+          pending: `${baseUrl}/?payment_provider=mercadopago&payment_plan=${plan}`,
+        },
+        auto_return: 'approved',
+      }),
+      signal: AbortSignal.timeout(12000),
+    });
+
+    const prefData = (await prefRes.json().catch(() => null)) as {
+      init_point?: string;
+      message?: string;
+    } | null;
+
+    if (!prefRes.ok || !prefData?.init_point) {
+      throw new Error(prefData?.message || 'Mercado Pago no devolvió un enlace de pago válido.');
+    }
+
+    res.json({ approvalUrl: prefData.init_point });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'No se pudo iniciar el checkout automático.';
+    res.status(500).json({ error: msg });
+  }
+});
+
+app.post('/api/payments/confirm', async (req, res) => {
+  try {
+    const verifiedUser = await verifyFirebaseIdToken(req);
+    if (!verifiedUser) {
+      res.status(401).json({ error: 'Inicia sesión con Google para confirmar y acreditar tu pago.' });
+      return;
+    }
+
+    const { provider, token, paymentId, plan } = req.body ?? {};
+    const expectedPlan: 'pack' | 'pro' = plan === 'pro' ? 'pro' : 'pack';
+
+    if (provider === 'paypal') {
+      const orderId = typeof token === 'string' ? token.trim() : '';
+      if (!/^[A-Za-z0-9_-]{8,64}$/.test(orderId)) {
+        res.status(400).json({ error: 'Identificador de orden PayPal inválido.' });
+        return;
+      }
+
+      const redeemKey = `paypal:${orderId}`;
+      const already = serverEntitlements.redeemed[redeemKey];
+      if (already) {
+        if (already.uid !== verifiedUser.uid) {
+          res.status(403).json({ error: 'Esta orden de PayPal ya fue acreditada en otra cuenta.' });
+          return;
+        }
+        const ent = serverEntitlements.users[verifiedUser.uid];
+        res.json({
+          ok: true,
+          alreadyProcessed: true,
+          plan: already.plan,
+          credits: ent?.credits ?? 0,
+          proExpiresAt: ent?.proExpiresAt ?? null,
+        });
+        return;
+      }
+
+      const accessToken = await getPayPalAccessToken();
+      const getOrderRes = await fetch(`${getPayPalApiBase()}/v2/checkout/orders/${encodeURIComponent(orderId)}`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        signal: AbortSignal.timeout(10000),
+      });
+      let orderData = (await getOrderRes.json().catch(() => null)) as {
+        status?: string;
+        purchase_units?: {
+          reference_id?: string;
+          custom_id?: string;
+          amount?: { value?: string; currency_code?: string };
+          payments?: { captures?: { status?: string; amount?: { value?: string; currency_code?: string } }[] };
+        }[];
+      } | null;
+
+      if (!getOrderRes.ok || !orderData) {
+        throw new Error('No se pudo consultar la orden en PayPal.');
+      }
+
+      if (orderData.status === 'APPROVED') {
+        const capRes = await fetch(
+          `${getPayPalApiBase()}/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              'Content-Type': 'application/json',
+            },
+            signal: AbortSignal.timeout(12000),
+          }
+        );
+        const capData = (await capRes.json().catch(() => null)) as typeof orderData;
+        if (!capRes.ok || !capData) {
+          throw new Error('No se pudo completar la captura del pago en PayPal.');
+        }
+        orderData = capData;
+      }
+
+      const unit = orderData.purchase_units?.[0];
+      const capture = unit?.payments?.captures?.[0];
+      if (orderData.status !== 'COMPLETED' || capture?.status !== 'COMPLETED') {
+        res.status(402).json({ error: 'El pago de PayPal aún no aparece completado.' });
+        return;
+      }
+
+      const customId = unit?.custom_id || '';
+      if (!customId.startsWith(`${verifiedUser.uid}:`)) {
+        res.status(403).json({ error: 'Esta orden de PayPal no corresponde a tu cuenta actual.' });
+        return;
+      }
+
+      const purchasedPlan: 'pack' | 'pro' =
+        customId.endsWith(':pro') || unit?.reference_id === 'pro'
+          ? 'pro'
+          : customId.endsWith(':pack') || unit?.reference_id === 'pack'
+            ? 'pack'
+            : expectedPlan;
+      const minRequired = purchasedPlan === 'pro' ? 4.99 : 2.99;
+      const paidVal = Number(capture?.amount?.value ?? 0);
+      if (capture?.amount?.currency_code !== 'USD' || paidVal + 0.001 < minRequired) {
+        res.status(402).json({ error: 'El importe cobrado en PayPal no coincide con el plan.' });
+        return;
+      }
+
+      const updated = grantServerEntitlement(
+        verifiedUser.uid,
+        purchasedPlan,
+        redeemKey,
+        'paypal',
+        `${paidVal.toFixed(2)} USD`
+      );
+      res.json({
+        ok: true,
+        alreadyProcessed: false,
+        plan: purchasedPlan,
+        credits: updated.credits,
+        proExpiresAt: updated.proExpiresAt,
+      });
+      return;
+    }
+
+    if (provider === 'mercadopago') {
+      const mpToken = process.env.MP_ACCESS_TOKEN?.trim();
+      if (!mpToken) {
+        throw new Error('Mercado Pago automático no está configurado en el servidor.');
+      }
+      const cleanPaymentId = typeof paymentId === 'string' ? paymentId.trim() : '';
+      if (!/^[0-9]{4,32}$/.test(cleanPaymentId)) {
+        res.status(400).json({ error: 'Identificador de pago de Mercado Pago inválido.' });
+        return;
+      }
+
+      const redeemKey = `mp:${cleanPaymentId}`;
+      const already = serverEntitlements.redeemed[redeemKey];
+      if (already) {
+        if (already.uid !== verifiedUser.uid) {
+          res.status(403).json({ error: 'Este pago ya fue acreditado en otra cuenta.' });
+          return;
+        }
+        const ent = serverEntitlements.users[verifiedUser.uid];
+        res.json({
+          ok: true,
+          alreadyProcessed: true,
+          plan: already.plan,
+          credits: ent?.credits ?? 0,
+          proExpiresAt: ent?.proExpiresAt ?? null,
+        });
+        return;
+      }
+
+      const mpRes = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(cleanPaymentId)}`, {
+        headers: { Authorization: `Bearer ${mpToken}` },
+        signal: AbortSignal.timeout(10000),
+      });
+      const mpData = (await mpRes.json().catch(() => null)) as {
+        status?: string;
+        external_reference?: string;
+        transaction_amount?: number;
+        currency_id?: string;
+      } | null;
+
+      if (!mpRes.ok || !mpData) {
+        throw new Error('No se pudo verificar el pago en Mercado Pago.');
+      }
+      if (mpData.status !== 'approved') {
+        res.status(402).json({ error: 'El pago en Mercado Pago aún no figura aprobado.' });
+        return;
+      }
+
+      const extRef = mpData.external_reference || '';
+      if (!extRef.startsWith(`${verifiedUser.uid}:`)) {
+        res.status(403).json({ error: 'Este pago no corresponde a tu cuenta actual.' });
+        return;
+      }
+
+      const purchasedPlan: 'pack' | 'pro' = extRef.includes(':pro:') ? 'pro' : 'pack';
+      const updated = grantServerEntitlement(
+        verifiedUser.uid,
+        purchasedPlan,
+        redeemKey,
+        'mercadopago',
+        `${mpData.transaction_amount ?? ''} ${mpData.currency_id ?? ''}`.trim()
+      );
+      res.json({
+        ok: true,
+        alreadyProcessed: false,
+        plan: purchasedPlan,
+        credits: updated.credits,
+        proExpiresAt: updated.proExpiresAt,
+      });
+      return;
+    }
+
+    res.status(400).json({ error: 'Proveedor de pago no soportado.' });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'No se pudo verificar el pago.';
+    res.status(500).json({ error: msg });
+  }
+});
+
 app.post('/api/ai/dialogue-audio', async (req, res) => {
+  const lang = resolveServerLang(req.body?.lang);
+  const cfg = SERVER_LANG_CFG[lang];
   try {
     if (!process.env.GEMINI_API_KEY) {
       throw new Error('La clave GEMINI_API_KEY no está configurada en el servidor.');
@@ -645,6 +1268,7 @@ app.post('/api/ai/dialogue-audio', async (req, res) => {
       verifiedUser?.emailVerified && verifiedUser.email === ADMIN_EMAIL
     );
     const userPlan = verifiedUser ? await fetchFirestoreUserPlan(verifiedUser) : null;
+    const effective = getEffectiveUserState(verifiedUser, userPlan);
     const actorKey = resolveQuotaActorKey(req, verifiedUser);
     const quotaRecord = getActorQuotaRecord(actorKey);
 
@@ -656,7 +1280,7 @@ app.post('/api/ai/dialogue-audio', async (req, res) => {
             .digest('hex')
             .slice(0, 16)}`;
 
-    const unlimited = isAdmin || userPlan?.plan === 'pro';
+    const unlimited = isAdmin || effective.plan === 'pro';
     const alreadyUnlocked =
       quotaRecord.usedKeys.includes(normalizedQuotaKey) ||
       quotaRecord.creditKeys.includes(normalizedQuotaKey);
@@ -668,17 +1292,16 @@ app.post('/api/ai/dialogue-audio', async (req, res) => {
       slotType = 'unlocked';
     } else if (quotaRecord.usedKeys.length < FREE_DAILY_VOICE_LIMIT) {
       slotType = 'free';
-    } else if ((userPlan?.voiceCredits ?? 0) > 0) {
+    } else if (effective.totalCredits > 0) {
       slotType = 'credit';
     } else {
       res.status(402).json({
-        error:
-          'Alcanzaste los 3 diálogos con voz gratis de hoy. Puedes seguir generando diálogos ilimitados en modo texto o ampliar tu capacidad en Planes y Cuenta.',
+        error: cfg.errQuotaVoice,
         code: 'VOICE_QUOTA_REACHED',
         used: quotaRecord.usedKeys.length,
         limit: FREE_DAILY_VOICE_LIMIT,
         remaining: 0,
-        voiceCredits: userPlan?.voiceCredits ?? 0,
+        voiceCredits: effective.totalCredits,
       });
       return;
     }
@@ -696,9 +1319,7 @@ app.post('/api/ai/dialogue-audio', async (req, res) => {
                 {
                   text: singleTurn.message.trim().slice(0, 1200),
                   speechMetadata: {
-                    style: isLocal
-                      ? 'Voz clara, cálida y coordinadora en español'
-                      : 'Voz expresiva, técnica y amable en español',
+                    style: isLocal ? cfg.ttsSingleLocalStyle : cfg.ttsSingleRemoteStyle,
                   },
                 },
               ],
@@ -726,7 +1347,7 @@ app.post('/api/ai/dialogue-audio', async (req, res) => {
         : [];
 
       if (validTurns.length === 0) {
-        res.status(400).json({ error: 'No hay mensajes válidos para convertir a audio.' });
+        res.status(400).json({ error: cfg.errNoValidTurns });
         return null;
       }
 
@@ -746,7 +1367,7 @@ app.post('/api/ai/dialogue-audio', async (req, res) => {
                 {
                   text: combined.slice(0, 2000),
                   speechMetadata: {
-                    style: 'Conversacional, natural y clara en español',
+                    style: cfg.ttsBatchStyle,
                   },
                 },
               ],
@@ -771,9 +1392,7 @@ app.post('/api/ai/dialogue-audio', async (req, res) => {
           text: `${speakerTag}: ${t.message.trim().slice(0, 600)}`,
           speechMetadata: {
             speaker: speakerTag,
-            style: isLocal
-              ? 'Clara, amable y resolutiva en español'
-              : 'Natural, curiosa y colaborativa en español',
+            style: isLocal ? cfg.ttsPairLocalStyle : cfg.ttsPairRemoteStyle,
           },
         };
       });
@@ -824,15 +1443,27 @@ app.post('/api/ai/dialogue-audio', async (req, res) => {
 
     const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
     if (!base64Audio) {
-      throw new Error('No se recibió audio generado por la IA.');
+      throw new Error(cfg.errGenericAi);
     }
 
+    let usedCreditSource: 'server' | 'firestore' | null = null;
     if (slotType === 'free' && !quotaRecord.usedKeys.includes(normalizedQuotaKey)) {
       quotaRecord.usedKeys.push(normalizedQuotaKey);
       saveVoiceQuotaMap();
     } else if (slotType === 'credit' && !quotaRecord.creditKeys.includes(normalizedQuotaKey)) {
       quotaRecord.creditKeys.push(normalizedQuotaKey);
       saveVoiceQuotaMap();
+      if (verifiedUser && effective.serverCredits > 0 && serverEntitlements.users[verifiedUser.uid]) {
+        serverEntitlements.users[verifiedUser.uid].credits = Math.max(
+          0,
+          serverEntitlements.users[verifiedUser.uid].credits - 1
+        );
+        serverEntitlements.users[verifiedUser.uid].updatedAt = Date.now();
+        saveEntitlements();
+        usedCreditSource = 'server';
+      } else {
+        usedCreditSource = 'firestore';
+      }
     }
 
     const usedAfter = quotaRecord.usedKeys.length;
@@ -844,12 +1475,13 @@ app.post('/api/ai/dialogue-audio', async (req, res) => {
         limit: FREE_DAILY_VOICE_LIMIT,
         remaining: unlimited ? null : Math.max(0, FREE_DAILY_VOICE_LIMIT - usedAfter),
         unlimited,
-        usedCredit: slotType === 'credit',
+        usedCredit: usedCreditSource === 'firestore',
+        usedCreditSource,
         slotType,
       },
     });
   } catch (err) {
-    handleGeminiError(err, res);
+    handleGeminiError(err, res, lang);
   }
 });
 

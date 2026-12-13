@@ -9,7 +9,10 @@ import { GattLogTable } from './components/GattLogTable';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PlansModal, VoiceQuotaStatus } from './components/PlansModal';
 import { RemoteBridgeView } from './components/RemoteBridgeView';
+import { MiniDialogueBots } from './components/MiniDialogueBots';
+import { LanguageSelector, useI18n } from './i18n/I18nContext';
 import {
+  ADMIN_EMAIL,
   FREE_DAILY_VOICE_LIMIT,
   UserProfile,
   auth,
@@ -17,6 +20,8 @@ import {
   getOrCreateUserProfile,
   getOrCreateVisitorId,
   incrementUserDailyVoice,
+  isOwnerVisitExcluded,
+  markOwnerDeviceExcluded,
   recordSiteVisitOnce,
 } from './services/firebase';
 import {
@@ -47,8 +52,8 @@ const STORAGE_KEYS = {
   dialogues: 'nexoble_dialogues_v1',
 };
 
-function nowTime(): string {
-  return new Date().toLocaleTimeString('es-ES', { hour12: false });
+function formatTimeForLocale(locale = 'es-ES'): string {
+  return new Date().toLocaleTimeString(locale, { hour12: false });
 }
 
 const DEMO_DEVICE_IDS = new Set([
@@ -118,13 +123,36 @@ interface AppErrorBoundaryState {
   message: string;
 }
 
+function ErrorBoundaryFallback() {
+  const { dict } = useI18n();
+  return (
+    <div className="min-h-screen bg-[#080a0f] text-slate-100 flex items-center justify-center p-6">
+      <div className="max-w-md w-full bg-[#0e1219] border border-white/[0.1] rounded-xl p-6 space-y-4 shadow-2xl">
+        <h1 className="font-display text-lg font-semibold text-white">
+          {dict.errorBoundary.title}
+        </h1>
+        <p className="text-xs text-slate-400 leading-relaxed text-justify">
+          {dict.errorBoundary.body}
+        </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="px-4 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-lg cursor-pointer"
+        >
+          {dict.errorBoundary.reload}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 class AppErrorBoundary extends Component<{ children: ReactNode }, AppErrorBoundaryState> {
   state: AppErrorBoundaryState = { hasError: false, message: '' };
 
   static getDerivedStateFromError(error: Error): AppErrorBoundaryState {
     return {
       hasError: true,
-      message: error?.message || 'Error inesperado en la aplicación.',
+      message: error?.message || 'Unexpected error',
     };
   }
 
@@ -134,25 +162,7 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, AppErrorBounda
 
   render() {
     if (this.state.hasError) {
-      return (
-        <div className="min-h-screen bg-[#080a0f] text-slate-100 flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-[#0e1219] border border-white/[0.1] rounded-xl p-6 space-y-4 shadow-2xl">
-            <h1 className="font-display text-lg font-semibold text-white">
-              Ocurrió un inconveniente al sincronizar los datos
-            </h1>
-            <p className="text-xs text-slate-400 leading-relaxed text-justify">
-              No pudimos completar una operación de cuenta o registro en la base de datos. Puedes recargar la aplicación para reintentar.
-            </p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="px-4 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-lg cursor-pointer"
-            >
-              Recargar NexoBLE
-            </button>
-          </div>
-        </div>
-      );
+      return <ErrorBoundaryFallback />;
     }
     return this.props.children;
   }
@@ -167,6 +177,11 @@ export default function App() {
 }
 
 function NexoBleApp() {
+  const { lang, dict, locale, fmt } = useI18n();
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
+  const nowTime = useCallback(() => formatTimeForLocale(localeRef.current), []);
+
   const [devices, setDevices] = useState<BluetoothDeviceModel[]>(loadSavedDevices);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>(
     () => loadSavedDevices()[0]?.id || ''
@@ -239,6 +254,8 @@ function NexoBleApp() {
             remaining: data.unlimited ? null : typeof data.remaining === 'number' ? data.remaining : FREE_DAILY_VOICE_LIMIT,
             unlimited: Boolean(data.unlimited),
             voiceCredits: typeof data.voiceCredits === 'number' ? data.voiceCredits : 0,
+            plan: data.plan,
+            proExpiresAt: data.proExpiresAt ?? null,
           });
         }
       } catch {
@@ -249,20 +266,99 @@ function NexoBleApp() {
   );
 
   useEffect(() => {
-    recordSiteVisitOnce()
-      .then((count) => {
-        if (count !== null) setTotalVisits(count);
-      })
-      .catch((err) => {
-        setFatalFirestoreError(err instanceof Error ? err : new Error(String(err)));
-      });
+    let visitChecked = false;
 
     const unsub = onAuthStateChanged(auth, (u) => {
+      const isAdminUser = Boolean(u?.email && u.email.toLowerCase() === ADMIN_EMAIL);
+      if (isAdminUser) {
+        markOwnerDeviceExcluded(true);
+      }
+
+      if (!visitChecked) {
+        visitChecked = true;
+        const skip = isAdminUser || isOwnerVisitExcluded();
+        recordSiteVisitOnce(skip)
+          .then((count) => {
+            if (count !== null) setTotalVisits(count);
+          })
+          .catch((err) => {
+            setFatalFirestoreError(err instanceof Error ? err : new Error(String(err)));
+          });
+      }
+
       setAuthUser(u);
       void refreshQuotaAndProfile(u);
     });
     return () => unsub();
   }, [refreshQuotaAndProfile]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const provider = params.get('payment_provider');
+    const paymentStatus = params.get('payment_status');
+
+    if (paymentStatus === 'cancelled') {
+      setBannerNotice({
+        type: 'info',
+        text: dict.banners.paymentCancelled,
+      });
+      window.history.replaceState({}, '', window.location.pathname);
+      return;
+    }
+
+    if (!provider || !authUser) return;
+    const token = params.get('token');
+    const paymentId = params.get('payment_id') || params.get('collection_id');
+    const plan = params.get('payment_plan') === 'pro' ? 'pro' : 'pack';
+
+    let cancelled = false;
+    async function confirmRedirectPayment() {
+      try {
+        const headers = await getAuthHeaders(authUser);
+        const res = await fetch('/api/payments/confirm', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...headers,
+          },
+          body: JSON.stringify({ provider, token, paymentId, plan }),
+        });
+        const data = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          plan?: string;
+          error?: string;
+        } | null;
+        if (cancelled) return;
+
+        window.history.replaceState({}, '', window.location.pathname);
+        if (!res.ok || !data?.ok) {
+          throw new Error(data?.error || dict.banners.paymentConfirmFailed);
+        }
+
+        await refreshQuotaAndProfile(authUser);
+        setBannerNotice({
+          type: 'info',
+          text:
+            data.plan === 'pro'
+              ? dict.banners.paymentProConfirmed
+              : dict.banners.paymentPackConfirmed,
+        });
+      } catch (err) {
+        if (!cancelled) {
+          setBannerNotice({
+            type: 'error',
+            text: err instanceof Error ? err.message : dict.banners.paymentConfirmError,
+          });
+        }
+      }
+    }
+
+    void confirmRedirectPayment();
+    return () => {
+      cancelled = true;
+    };
+  }, [authUser, getAuthHeaders, refreshQuotaAndProfile, dict.banners]);
 
   const handleAudioConsumed = useCallback(
     async (quotaInfo?: {
@@ -325,7 +421,12 @@ function NexoBleApp() {
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [isDialoguing, setIsDialoguing] = useState(false);
   const [autoOptimizeEnabled, setAutoOptimizeEnabled] = useState(false);
-  const [userActivity, setUserActivity] = useState('Revisión general del equipo');
+  const [userActivity, setUserActivity] = useState(() => dict.command.activities[0]);
+  useEffect(() => {
+    if (!dict.command.activities.includes(userActivity)) {
+      setUserActivity(dict.command.activities[0]);
+    }
+  }, [dict.command.activities, userActivity]);
   const [bannerNotice, setBannerNotice] = useState<{
     type: 'info' | 'error';
     text: string;
@@ -428,7 +529,7 @@ function NexoBleApp() {
                     deviceName: dev.name,
                     characteristic: `Internet Bridge (${code})`,
                     payload: 'AUTO_SYNC',
-                    summary: `Reconexión automática establecida con ${dev.name} sin código nuevo`,
+                    summary: fmt(dict.origins.autoReconnect, { name: dev.name }),
                   });
                 }
                 return true;
@@ -551,7 +652,7 @@ function NexoBleApp() {
   async function applyStateChanges(
     deviceId: string,
     changes: Partial<DeviceState>,
-    originLabel = 'Ajuste GATT',
+    originLabel = dict.origins.gatt,
     direction: 'TX' | 'AI_SYNC' = 'TX'
   ) {
     const cleanChanges: Partial<DeviceState> = {};
@@ -613,7 +714,13 @@ function NexoBleApp() {
         ? `Internet Bridge (${target.bridgeCode})`
         : bleWrite.characteristic || '0xFFE1 · Control GATT',
       payload: bleWrite.hexPayload,
-      summary: `${originLabel}${bleWrite.transmitted ? ' (BLE físico)' : target.bridgeCode ? ' (Vía Internet)' : ''}: ${summaryChanges}`,
+      summary: `${originLabel}${
+        bleWrite.transmitted
+          ? ` (${dict.common.physicalBt})`
+          : target.bridgeCode
+            ? ` (${dict.sidebar.internet})`
+            : ''
+      }: ${summaryChanges}`,
     });
   }
 
@@ -661,11 +768,11 @@ function NexoBleApp() {
       payload: nextConnected ? '01 00' : '00 00',
       summary: target.bridgeCode
         ? nextConnected
-          ? 'Buscando equipo guardado para reconectar automáticamente...'
-          : 'Reconexión automática pausada'
+          ? dict.origins.searchingSaved
+          : dict.origins.reconnectPaused
         : nextConnected
-          ? 'Enlace Bluetooth establecido'
-          : 'Enlace Bluetooth cerrado',
+          ? dict.origins.btLinked
+          : dict.origins.btClosed,
     });
 
     if (nextConnected && !target.bridgeCode && autoOptimizeEnabled) {
@@ -708,9 +815,9 @@ function NexoBleApp() {
       direction: 'RX',
       deviceId,
       deviceName: target.name,
-      characteristic: 'Sistema NexoBLE',
+      characteristic: 'NexoBLE',
       payload: 'DEL',
-      summary: `Dispositivo "${target.name}" quitado de la lista`,
+      summary: fmt(dict.origins.deviceRemoved, { name: target.name }),
     });
   }
 
@@ -745,7 +852,7 @@ function NexoBleApp() {
       deviceName: device.name,
       characteristic: '0x1800 · GATT Connect',
       payload: 'AA 01',
-      summary: `Periférico BLE real enlazado (${device.gattServices.length} servicios)`,
+      summary: fmt(dict.origins.bleLinked, { count: device.gattServices.length }),
     });
   }
 
@@ -762,9 +869,9 @@ function NexoBleApp() {
           direction: 'RX',
           deviceId: rxDeviceId,
           deviceName: rxDeviceName,
-          characteristic: 'Bluetooth Clásico SPP',
+          characteristic: 'Bluetooth SPP',
           payload: line.slice(0, 24),
-          summary: `Mensaje recibido por SPP: ${line}`,
+          summary: fmt(dict.origins.sppRx, { line }),
         });
       },
       (disconnectedId) => {
@@ -780,9 +887,9 @@ function NexoBleApp() {
       direction: 'RX',
       deviceId: device.id,
       deviceName: device.name,
-      characteristic: 'Bluetooth Clásico SPP',
+      characteristic: 'Bluetooth SPP',
       payload: 'SPP_OPEN',
-      summary: `Puerto serial Bluetooth Clásico conectado (${device.address})`,
+      summary: fmt(dict.origins.sppConnected, { address: device.address }),
     });
   }
 
@@ -798,7 +905,9 @@ function NexoBleApp() {
       deviceName: newDevice.name,
       characteristic: newDevice.bridgeCode ? `Internet Bridge (${newDevice.bridgeCode})` : '0x1800 · GATT Pair',
       payload: '01 FF',
-      summary: `Dispositivo añadido${newDevice.hasInstalledAI ? ` con ${newDevice.aiProfile?.name}` : ''}`,
+      summary: newDevice.hasInstalledAI
+        ? fmt(dict.origins.deviceAddedWithAi, { aiName: newDevice.aiProfile?.name || '' })
+        : dict.origins.deviceAdded,
     });
 
     if (autoOptimizeEnabled) {
@@ -828,20 +937,21 @@ function NexoBleApp() {
           devices,
           activeDeviceId: selectedDevice?.id,
           history: messages.slice(-6).map((m) => ({ role: m.role, text: m.text })),
+          lang,
         }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data) {
-        throw new Error(data?.error || 'El servidor no respondió correctamente al consultar a la IA.');
+        throw new Error(data?.error || dict.banners.aiServerBadResponse);
       }
 
       const actions: AIAction[] = Array.isArray(data.actions) ? data.actions : [];
-      const snapshots = await applyBatchActions(actions, 'Comando IA');
+      const snapshots = await applyBatchActions(actions, dict.origins.aiCommand);
 
       const aiMsg: CommandMessage = {
         id: crypto.randomUUID(),
         role: 'assistant',
-        text: data.reply || 'Ajustes aplicados.',
+        text: data.reply || dict.command.defaultReply,
         timestamp: nowTime(),
         actions,
         previousSnapshots: Object.keys(snapshots).length > 0 ? snapshots : undefined,
@@ -853,7 +963,7 @@ function NexoBleApp() {
       const msg =
         rawMsg && !rawMsg.toLowerCase().includes('failed to fetch')
           ? rawMsg
-          : 'No se pudo conectar con Nexo IA. Verifica tu conexión a Internet e inténtalo de nuevo.';
+          : dict.banners.aiCommandNetworkError;
       setMessages((prev) => [
         ...prev,
         {
@@ -881,15 +991,16 @@ function NexoBleApp() {
         body: JSON.stringify({
           devices,
           mode,
+          lang,
           context: {
-            localTime: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
+            localTime: new Date().toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }),
             userActivity,
           },
         }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data) {
-        throw new Error(data?.error || 'Error en la optimización autónoma.');
+        throw new Error(data?.error || dict.banners.aiAutoError);
       }
 
       const actions: AIAction[] = mode === 'apply' && Array.isArray(data.actions) ? data.actions : [];
@@ -915,7 +1026,7 @@ function NexoBleApp() {
             id: crypto.randomUUID(),
             deviceId: s.deviceId,
             deviceName: s.deviceName,
-            category: s.category || 'Rendimiento y confort',
+            category: s.category || dict.hardware.performance,
             title: s.title,
             recommendation: s.recommendation,
             changes: Object.keys(cleanChanges).length > 0 ? cleanChanges : undefined,
@@ -924,7 +1035,7 @@ function NexoBleApp() {
         }
       );
 
-      const snapshots = actions.length > 0 ? await applyBatchActions(actions, 'Optimización Autónoma IA') : {};
+      const snapshots = actions.length > 0 ? await applyBatchActions(actions, dict.origins.aiAuto) : {};
 
       const autoMsg: CommandMessage = {
         id: crypto.randomUUID(),
@@ -936,19 +1047,24 @@ function NexoBleApp() {
         previousSnapshots: Object.keys(snapshots).length > 0 ? snapshots : undefined,
       };
       setMessages((prev) => [...prev, autoMsg]);
+      const countText =
+        mode === 'suggest'
+          ? suggestions.length === 1
+            ? dict.banners.suggestionsReadySingle
+            : fmt(dict.banners.suggestionsReadyPlural, { count: suggestions.length })
+          : actions.length === 1
+            ? dict.banners.adjustmentsAppliedSingle
+            : fmt(dict.banners.adjustmentsAppliedPlural, { count: actions.length });
       setBannerNotice({
         type: 'info',
-        text:
-          mode === 'suggest'
-            ? `${data.summary} (${suggestions.length} ${suggestions.length === 1 ? 'sugerencia lista' : 'sugerencias listas'}).`
-            : `${data.summary} (${actions.length} ${actions.length === 1 ? 'ajuste aplicado' : 'ajustes aplicados'}).`,
+        text: `${data.summary} (${countText}).`,
       });
     } catch (err) {
       const rawMsg = err instanceof Error ? err.message : '';
       const msg =
         rawMsg && !rawMsg.toLowerCase().includes('failed to fetch')
           ? rawMsg
-          : 'No se pudo conectar con Nexo IA para optimizar. Verifica tu conexión e inténtalo de nuevo.';
+          : dict.banners.aiAutoNetworkError;
       setBannerNotice({ type: 'error', text: msg });
     } finally {
       setIsOptimizing(false);
@@ -960,7 +1076,12 @@ function NexoBleApp() {
     const suggestion = msg?.suggestions?.find((s) => s.id === suggestionId);
     if (!suggestion || !suggestion.changes || suggestion.applied) return;
 
-    await applyStateChanges(suggestion.deviceId, suggestion.changes, `Sugerencia IA: ${suggestion.title}`, 'TX');
+    await applyStateChanges(
+      suggestion.deviceId,
+      suggestion.changes,
+      `${dict.origins.aiSuggestion}: ${suggestion.title}`,
+      'TX'
+    );
 
     setMessages((prev) =>
       prev.map((m) =>
@@ -981,7 +1102,7 @@ function NexoBleApp() {
     if (!msg || !msg.previousSnapshots || msg.reverted) return;
 
     for (const [deviceId, snapshot] of Object.entries(msg.previousSnapshots)) {
-      void applyStateChanges(deviceId, snapshot, 'Reversión de usuario', 'TX');
+      void applyStateChanges(deviceId, snapshot, dict.origins.userRevert, 'TX');
     }
 
     setMessages((prev) =>
@@ -1006,11 +1127,12 @@ function NexoBleApp() {
           allDevices: devices.filter((d) => d.connected),
           previousMessages: existing?.turns || [],
           transport: selectedDevice.transport || 'bluetooth',
+          lang,
         }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data) {
-        throw new Error(data?.error || 'Error durante el intercambio entre inteligencias.');
+        throw new Error(data?.error || dict.banners.aiDialogueError);
       }
 
       const rawTurns = Array.isArray(data.turns) ? data.turns : [];
@@ -1071,7 +1193,7 @@ function NexoBleApp() {
         [selectedDevice.id]: {
           deviceId: selectedDevice.id,
           deviceName: selectedDevice.name,
-          remoteAIName: selectedDevice.aiProfile?.name || 'IA Remota',
+          remoteAIName: selectedDevice.aiProfile?.name || dict.common.remoteAiDefault,
           turns: [...(prev[selectedDevice.id]?.turns || []), ...newTurns],
           consensusSummary: data.consensusSummary,
           agreedActions: Array.isArray(data.agreedActions) ? data.agreedActions : [],
@@ -1083,7 +1205,7 @@ function NexoBleApp() {
       const msg =
         rawMsg && !rawMsg.toLowerCase().includes('failed to fetch')
           ? rawMsg
-          : 'No se pudo completar el diálogo IA↔IA por un fallo temporal de red. Inténtalo de nuevo.';
+          : dict.banners.aiDialogueNetworkError;
       setBannerNotice({ type: 'error', text: msg });
     } finally {
       setIsDialoguing(false);
@@ -1092,7 +1214,7 @@ function NexoBleApp() {
 
   async function handleApplyConsensus(actions: AIAction[]) {
     if (!selectedDevice) return;
-    await applyBatchActions(actions, 'Acuerdo IA↔IA');
+    await applyBatchActions(actions, dict.origins.aiConsensus);
     setDialogues((prev) => {
       const current = prev[selectedDevice.id];
       if (!current) return prev;
@@ -1103,7 +1225,7 @@ function NexoBleApp() {
     });
     setBannerNotice({
       type: 'info',
-      text: `Se aplicaron ${actions.length} acuerdos consensuados entre ambas inteligencias.`,
+      text: fmt(dict.banners.consensusApplied, { count: actions.length }),
     });
   }
 
@@ -1125,11 +1247,11 @@ function NexoBleApp() {
               hasInstalledAI: true,
               aiProfile: {
                 name: aiName,
-                engine: 'IA Delegada (Puente NexoBLE)',
+                engine: dict.origins.delegatedEngine,
                 capabilities: [
-                  'Coordinación inteligente de parámetros del dispositivo',
-                  'Intercambio de ideas y acuerdos con Nexo IA',
-                  'Adaptación contextual según actividad y horario',
+                  dict.origins.delegatedCap1,
+                  dict.origins.delegatedCap2,
+                  dict.origins.delegatedCap3,
                 ],
                 persona,
               },
@@ -1163,14 +1285,14 @@ function NexoBleApp() {
       direction: 'AI_SYNC',
       deviceId,
       deviceName: target.name,
-      characteristic: target.bridgeCode ? `Internet Bridge (${target.bridgeCode})` : 'IA Delegada',
+      characteristic: target.bridgeCode ? `Internet Bridge (${target.bridgeCode})` : dict.origins.delegatedEngine,
       payload: 'AI_ATTACH',
-      summary: `Se asignó "${aiName}" como IA delegada para ${target.name}`,
+      summary: fmt(dict.origins.delegatedAttachedLog, { aiName, deviceName: target.name }),
     });
 
     setBannerNotice({
       type: 'info',
-      text: `Se asignó "${aiName}" a ${target.name}. Ya puedes dialogar con su inteligencia.`,
+      text: fmt(dict.banners.delegatedAssigned, { aiName, deviceName: target.name }),
     });
   }
 
@@ -1202,10 +1324,10 @@ function NexoBleApp() {
   }
 
   const navItems: { id: ActiveTab; label: string }[] = [
-    { id: 'devices', label: 'Dispositivos' },
-    { id: 'dialogue', label: 'Diálogo IA ↔ IA' },
-    { id: 'control', label: 'Control IA' },
-    { id: 'logs', label: 'Actividad' },
+    { id: 'devices', label: dict.nav.devices },
+    { id: 'dialogue', label: dict.nav.dialogue },
+    { id: 'control', label: dict.nav.control },
+    { id: 'logs', label: dict.nav.logs },
   ];
 
   return (
@@ -1223,7 +1345,7 @@ function NexoBleApp() {
           NexoBLE
         </a>
 
-        <nav className="hidden md:flex items-center gap-7" aria-label="Navegación principal">
+        <nav className="hidden md:flex items-center gap-7" aria-label={dict.nav.mainAria}>
           {navItems.map((item) => (
             <button
               key={item.id}
@@ -1248,7 +1370,7 @@ function NexoBleApp() {
             onClick={() => setPairModalOpen(true)}
             className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-500 transition-colors duration-150 shadow-sm shadow-blue-950/50 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
           >
-            Vincular equipo
+            {dict.nav.pairDevice}
           </button>
         </div>
       </header>
@@ -1298,7 +1420,7 @@ function NexoBleApp() {
                 onClick={() => setBannerNotice(null)}
                 className="text-xs font-medium underline shrink-0 cursor-pointer"
               >
-                Ocultar
+                {dict.common.hide}
               </button>
             </div>
           )}
@@ -1306,16 +1428,21 @@ function NexoBleApp() {
           {(activeTab === 'devices' || activeTab === 'dialogue') && !selectedDevice && (
             <section className="bg-[#0e1219] border border-white/[0.08] rounded-xl overflow-hidden shadow-xl shadow-black/25">
               <div className="p-6 sm:px-8 sm:py-9 text-left space-y-4 bg-gradient-to-b from-white/[0.03] to-transparent">
-                <p className="text-xs font-medium tracking-wider uppercase text-blue-400">
-                  Diálogo entre inteligencias y control inteligente
-                </p>
-                <h1 className="font-editorial text-white text-2xl sm:text-3xl font-semibold leading-[1.18]">
-                  Conecta tus dispositivos y escucha conversar a sus inteligencias
-                </h1>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-2 flex-1 min-w-0">
+                    <p className="text-xs font-medium tracking-wider uppercase text-blue-400">
+                      {dict.hero.eyebrow}
+                    </p>
+                    <h1 className="font-editorial text-white text-2xl sm:text-3xl font-semibold leading-[1.18]">
+                      {dict.hero.title}
+                    </h1>
+                  </div>
+                  <div className="shrink-0 self-start sm:self-center">
+                    <MiniDialogueBots onInteract={() => setPairModalOpen(true)} />
+                  </div>
+                </div>
                 <p className="text-sm text-slate-300 leading-relaxed text-justify">
-                  NexoBLE solo interactúa con los equipos propios que tú autorices por Bluetooth o código privado por
-                  Internet, para que sus inteligencias artificiales intercambien ideas en voz alta y puedas controlarlos
-                  fácilmente.
+                  {dict.hero.subtitle}
                 </p>
                 <div className="flex flex-wrap items-center justify-start gap-3 pt-2">
                   <button
@@ -1323,7 +1450,7 @@ function NexoBleApp() {
                     onClick={() => setPairModalOpen(true)}
                     className="px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors duration-150 shadow-sm shadow-blue-950/60 cursor-pointer whitespace-nowrap"
                   >
-                    Vincular mi TV o celular ahora
+                    {dict.hero.pairCta}
                   </button>
                   <button
                     type="button"
@@ -1333,7 +1460,7 @@ function NexoBleApp() {
                     }}
                     className="px-5 py-2.5 text-sm font-medium text-slate-200 bg-[#090c11] hover:bg-white/[0.06] border border-white/[0.12] rounded-lg transition-colors duration-150 cursor-pointer whitespace-nowrap"
                   >
-                    Entrar en Modo Receptor
+                    {dict.hero.receiverCta}
                   </button>
                 </div>
               </div>
@@ -1341,14 +1468,13 @@ function NexoBleApp() {
               <div className="border-t border-white/[0.08] bg-gradient-to-r from-blue-950/45 via-[#0f1624] to-[#0b0f18] p-6 sm:px-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div className="space-y-1.5 flex-1">
                   <p className="text-xs font-medium uppercase tracking-wider text-blue-300">
-                    Experiencia principal · Diálogo IA ↔ IA con audio
+                    {dict.hero.dialogueEyebrow}
                   </p>
                   <h2 className="font-display text-lg font-semibold text-white">
-                    Dos inteligencias artificiales conversando y opinando en voz alta
+                    {dict.hero.dialogueTitle}
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-300 leading-relaxed text-justify">
-                    Propón cualquier tema y deja que la IA de NexoBLE dialogue con la IA del dispositivo vinculado. Se
-                    escuchan automáticamente con dos voces distintas y pueden proponer acuerdos listos para aplicar.
+                    {dict.hero.dialogueBody}
                   </p>
                 </div>
                 <button
@@ -1356,19 +1482,18 @@ function NexoBleApp() {
                   onClick={() => setPairModalOpen(true)}
                   className="px-4 py-2 text-xs font-semibold text-white bg-blue-600/90 hover:bg-blue-500 rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer self-start md:self-center"
                 >
-                  Vincular para dialogar
+                  {dict.hero.dialogueCta}
                 </button>
               </div>
 
               <div className="border-t border-white/[0.07] bg-[#0a0d13] p-6 sm:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                 <div className="space-y-1.5 flex-1">
-                  <p className="text-xs font-medium text-slate-400">Respaldo · Actividad</p>
+                  <p className="text-xs font-medium text-slate-400">{dict.hero.logsEyebrow}</p>
                   <h2 className="font-display text-sm font-semibold text-slate-100">
-                    Historial claro de cada cambio realizado
+                    {dict.hero.logsTitle}
                   </h2>
                   <p className="text-xs text-slate-400 leading-relaxed text-justify">
-                    Consulta de forma simple qué ajustes se enviaron, qué respuestas llegaron y en qué horario ocurrió
-                    cada intercambio.
+                    {dict.hero.logsBody}
                   </p>
                 </div>
                 <button
@@ -1376,7 +1501,7 @@ function NexoBleApp() {
                   onClick={() => setActiveTab('logs')}
                   className="text-xs font-medium text-slate-400 hover:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center"
                 >
-                  Ver actividad →
+                  {dict.hero.logsCta}
                 </button>
               </div>
             </section>
@@ -1448,11 +1573,11 @@ function NexoBleApp() {
 
       <footer className="border-t border-white/[0.07] bg-[#0a0d13] px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-400">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span>NexoBLE · Bluetooth e Internet seguro</span>
+          <span>{dict.footer.tagline}</span>
           <span>
-            Visitas registradas:{' '}
+            {dict.footer.visitsLabel}{' '}
             <strong className="text-slate-200 font-mono">
-              {totalVisits !== null ? totalVisits.toLocaleString('es-ES') : '—'}
+              {totalVisits !== null ? totalVisits.toLocaleString(locale) : '—'}
             </strong>
           </span>
           {showFooterContact ? (
@@ -1468,7 +1593,7 @@ function NexoBleApp() {
                 onClick={() => setShowFooterContact(false)}
                 className="text-slate-500 hover:text-slate-300 cursor-pointer"
               >
-                (Ocultar)
+                {dict.footer.hideContact}
               </button>
             </span>
           ) : (
@@ -1477,7 +1602,7 @@ function NexoBleApp() {
               onClick={() => setShowFooterContact(true)}
               className="text-slate-300 hover:text-white underline underline-offset-2 cursor-pointer"
             >
-              Comunícate
+              {dict.footer.contactBtn}
             </button>
           )}
         </div>
@@ -1485,18 +1610,20 @@ function NexoBleApp() {
         <div className="flex flex-wrap items-center gap-4">
           <span>
             {voiceQuota.unlimited
-              ? 'Voz IA ↔ IA: Ilimitada'
-              : `Voz gratis hoy: ${voiceQuota.remaining ?? 0}/${voiceQuota.limit}${
-                  voiceQuota.voiceCredits > 0 ? ` (+${voiceQuota.voiceCredits})` : ''
-                }`}
+              ? dict.footer.voiceUnlimited
+              : `${fmt(dict.footer.voiceFreeToday, {
+                  remaining: voiceQuota.remaining ?? 0,
+                  limit: voiceQuota.limit,
+                })}${voiceQuota.voiceCredits > 0 ? ` (+${voiceQuota.voiceCredits})` : ''}`}
           </span>
           <button
             type="button"
             onClick={() => setPlansModalOpen(true)}
             className="text-blue-400 hover:text-blue-300 font-medium underline underline-offset-2 cursor-pointer"
           >
-            {authUser?.email ? `${authUser.email} · Planes` : 'Planes y Cuenta'}
+            {authUser?.email ? `${authUser.email} · ${dict.footer.plansShort}` : dict.footer.plansAccount}
           </button>
+          <LanguageSelector compact />
         </div>
       </footer>
 
@@ -1519,6 +1646,7 @@ function NexoBleApp() {
         profile={userProfile}
         voiceQuota={voiceQuota}
         totalVisits={totalVisits}
+        getAuthHeaders={() => getAuthHeaders()}
         onRefreshQuotaAndProfile={() => refreshQuotaAndProfile(authUser)}
       />
 

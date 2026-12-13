@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, Bot, RotateCcw, Send, Sparkles, Trash2, Wand2 } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 import { BluetoothDeviceModel, CommandMessage } from '../types/bluetooth';
 
 interface AICommandPanelProps {
@@ -18,14 +19,6 @@ interface AICommandPanelProps {
   onClearMessages: () => void;
 }
 
-const ACTIVITIES = [
-  'Revisión general del equipo',
-  'Ahorro de batería y fluidez',
-  'Calibración de imagen en TV',
-  'Voces claras y equilibrio de audio',
-  'Cuidado y vida útil del equipo',
-];
-
 export function AICommandPanel({
   devices,
   messages,
@@ -41,6 +34,7 @@ export function AICommandPanel({
   onRevertMessage,
   onClearMessages,
 }: AICommandPanelProps) {
+  const { dict, fmt } = useI18n();
   const [input, setInput] = useState('');
   const connectedDevices = devices.filter((d) => d.connected);
   const firstTv = connectedDevices.find((d) => d.kind === 'tv');
@@ -48,30 +42,18 @@ export function AICommandPanel({
 
   const contextualQuickCommands: string[] = [];
   if (firstTv && firstPhone) {
-    contextualQuickCommands.push(
-      `En ${firstTv.name} la música suena muy alta y las voces casi no se entienden, ¿qué ajusto?`
-    );
-    contextualQuickCommands.push(
-      `¿Qué cambios convienen en ${firstPhone.name} para que la batería dure más y no se caliente?`
-    );
+    contextualQuickCommands.push(fmt(dict.command.quickTvPhone1, { tv: firstTv.name }));
+    contextualQuickCommands.push(fmt(dict.command.quickTvPhone2, { phone: firstPhone.name }));
   } else if (firstTv) {
-    contextualQuickCommands.push(
-      `La imagen de ${firstTv.name} se ve artificial o con colores exagerados, ¿cómo la calibro bien?`
-    );
-    contextualQuickCommands.push(
-      `En ${firstTv.name} las voces suenan apagadas frente a los efectos, ¿cómo lo corrijo?`
-    );
+    contextualQuickCommands.push(fmt(dict.command.quickTv1, { tv: firstTv.name }));
+    contextualQuickCommands.push(fmt(dict.command.quickTv2, { tv: firstTv.name }));
   } else if (firstPhone) {
-    contextualQuickCommands.push(
-      `${firstPhone.name} se descarga rápido o se siente lento, ¿qué ajustes reales conviene revisar?`
-    );
-    contextualQuickCommands.push(
-      `¿Cómo cuido la batería y el rendimiento de ${firstPhone.name} sin perder funciones útiles?`
-    );
+    contextualQuickCommands.push(fmt(dict.command.quickPhone1, { phone: firstPhone.name }));
+    contextualQuickCommands.push(fmt(dict.command.quickPhone2, { phone: firstPhone.name }));
   }
   if (connectedDevices.length > 0 && contextualQuickCommands.length < 4) {
     contextualQuickCommands.push(
-      `Analiza ${connectedDevices.map((d) => d.name).join(' y ')} y dime qué mejoras técnicas valen la pena`
+      fmt(dict.command.quickAll, { names: connectedDevices.map((d) => d.name).join(', ') })
     );
   }
 
@@ -85,20 +67,19 @@ export function AICommandPanel({
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-      {/* Consola de instrucciones al controlador IA */}
       <div className="xl:col-span-8 bg-[#0e1219] border border-white/[0.08] rounded-xl flex flex-col min-h-[560px] max-h-[720px] shadow-xl shadow-black/20">
         <div className="px-6 py-4 border-b border-white/[0.07] flex items-center justify-between gap-4">
           <div>
-            <h1 className="font-display text-lg font-semibold text-white">Control por Inteligencia Artificial</h1>
+            <h1 className="font-display text-lg font-semibold text-white">{dict.command.title}</h1>
             <p className="text-xs text-slate-400 mt-0.5">
               {connectedDevices.length > 0
-                ? `Solo actuará sobre tus equipos conectados: ${connectedDevices.map((d) => d.name).join(', ')}`
-                : 'No hay ningún equipo conectado todavía'}
+                ? fmt(dict.command.actingOn, { names: connectedDevices.map((d) => d.name).join(', ') })
+                : dict.command.noConnected}
             </p>
           </div>
           <div className="flex items-center gap-3 shrink-0">
             <span className="text-xs font-mono text-slate-400 tabular-nums">
-              {connectedDevices.length} activos
+              {fmt(dict.command.activeCount, { count: connectedDevices.length })}
             </span>
             {messages.length > 0 && (
               <button
@@ -107,7 +88,7 @@ export function AICommandPanel({
                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:text-rose-200 bg-[#090c11] border border-white/[0.08] hover:border-rose-900 rounded-lg transition-colors duration-150 cursor-pointer whitespace-nowrap"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Borrar historial</span>
+                <span>{dict.command.clearHistory}</span>
               </button>
             )}
           </div>
@@ -122,13 +103,13 @@ export function AICommandPanel({
               <div>
                 <p className="font-display text-base font-medium text-white">
                   {connectedDevices.length > 0
-                    ? 'Consulta fallas o pide optimizaciones reales'
-                    : 'Vincula primero tu propio celular o Smart TV'}
+                    ? dict.command.emptyConnectedTitle
+                    : dict.command.emptyDisconnectedTitle}
                 </p>
                 <p className="text-xs text-slate-400 mt-1 leading-relaxed text-justify">
                   {connectedDevices.length > 0
-                    ? 'Pregunta por consumo de batería, lentitud, audio con voces bajas o calibración de TV según la marca de tu equipo.'
-                    : 'NexoBLE no modifica ni busca ningún equipo por su cuenta hasta que tú lo enlaces.'}
+                    ? dict.command.emptyConnectedBody
+                    : dict.command.emptyDisconnectedBody}
                 </p>
               </div>
               {contextualQuickCommands.length > 0 && (
@@ -168,7 +149,7 @@ export function AICommandPanel({
                     <div className="mt-3 pt-3 border-t border-white/[0.08] space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-medium text-slate-400">
-                          Cambios enviados por Bluetooth
+                          {dict.command.btChangesSent}
                         </span>
                         {msg.previousSnapshots && !msg.reverted && (
                           <button
@@ -177,11 +158,11 @@ export function AICommandPanel({
                             className="inline-flex items-center gap-1 text-xs font-medium text-slate-300 hover:text-white cursor-pointer"
                           >
                             <RotateCcw className="w-3 h-3" />
-                            <span>Deshacer</span>
+                            <span>{dict.common.undo}</span>
                           </button>
                         )}
                         {msg.reverted && (
-                          <span className="text-xs text-slate-500">Cambios revertidos</span>
+                          <span className="text-xs text-slate-500">{dict.command.reverted}</span>
                         )}
                       </div>
 
@@ -210,7 +191,7 @@ export function AICommandPanel({
                   {msg.suggestions && msg.suggestions.length > 0 && (
                     <div className="mt-3 pt-3 border-t border-white/[0.08] space-y-2.5">
                       <span className="block text-xs font-medium text-blue-300">
-                        Sugerencias de optimización por equipo
+                        {dict.command.deviceSuggestions}
                       </span>
                       <div className="space-y-2">
                         {msg.suggestions.map((sug) => (
@@ -246,7 +227,7 @@ export function AICommandPanel({
                                       : 'bg-blue-600 hover:bg-blue-500 text-white'
                                   }`}
                                 >
-                                  {sug.applied ? 'Aplicada' : 'Aplicar ajuste'}
+                                  {sug.applied ? dict.command.applied : dict.command.applyAdjust}
                                 </button>
                               </div>
                             )}
@@ -258,7 +239,7 @@ export function AICommandPanel({
 
                   {msg.proactiveNote && (
                     <p className="mt-2.5 text-xs text-blue-200 bg-blue-950/40 border border-blue-900/70 rounded-md px-2.5 py-1.5 text-justify">
-                      Sugerencia: {msg.proactiveNote}
+                      {dict.command.suggestionPrefix} {msg.proactiveNote}
                     </p>
                   )}
                 </div>
@@ -275,8 +256,8 @@ export function AICommandPanel({
             onChange={(e) => setInput(e.target.value)}
             placeholder={
               connectedDevices.length > 0
-                ? 'Ej. ¿Por qué no se entienden las voces en mi TV? o ¿Cómo hago que dure más la batería?'
-                : 'Conecta al menos un dispositivo para consultar o enviar comandos...'
+                ? dict.command.placeholderConnected
+                : dict.command.placeholderDisconnected
             }
             disabled={isSending || connectedDevices.length === 0}
             className="flex-1 px-3.5 py-2.5 text-sm bg-[#090c11] text-slate-100 border border-white/[0.09] rounded-lg placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -287,27 +268,26 @@ export function AICommandPanel({
             className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-500 disabled:opacity-50 transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Send className="w-4 h-4" />
-            <span>{isSending ? 'Enviando...' : 'Ejecutar'}</span>
+            <span>{isSending ? dict.command.sending : dict.command.execute}</span>
           </button>
         </form>
       </div>
 
-      {/* Panel derecho: Diagnóstico y optimización */}
       <div className="xl:col-span-4 bg-[#0e1219] border border-white/[0.08] rounded-xl p-6 space-y-5 shadow-xl shadow-black/20">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="font-display text-base font-semibold text-white">Diagnóstico y soporte IA</h2>
+            <h2 className="font-display text-base font-semibold text-white">{dict.command.diagTitle}</h2>
             <p className="text-xs text-slate-400 mt-1 leading-relaxed text-justify">
-              Analiza tu celular o TV para darte mejoras concretas de batería, fluidez, audio e imagen más allá de los ajustes básicos.
+              {dict.command.diagBody}
             </p>
           </div>
           <Wand2 className="w-5 h-5 text-blue-400 shrink-0" />
         </div>
 
         <div className="space-y-2">
-          <label className="block text-xs font-medium text-slate-300">Qué quieres revisar</label>
+          <label className="block text-xs font-medium text-slate-300">{dict.command.whatToCheck}</label>
           <div className="grid grid-cols-1 gap-1.5">
-            {ACTIVITIES.map((act) => (
+            {dict.command.activities.map((act) => (
               <button
                 key={act}
                 type="button"
@@ -327,10 +307,8 @@ export function AICommandPanel({
 
         <div className="pt-4 border-t border-white/[0.07] flex items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-medium text-slate-100">Revisión al conectar</p>
-            <p className="text-[11px] text-slate-400">
-              Detecta ajustes mejorables al enlazar un equipo
-            </p>
+            <p className="text-xs font-medium text-slate-100">{dict.command.autoCheckTitle}</p>
+            <p className="text-[11px] text-slate-400">{dict.command.autoCheckDesc}</p>
           </div>
           <button
             type="button"
@@ -357,7 +335,7 @@ export function AICommandPanel({
             className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-500 disabled:opacity-50 transition-colors duration-150 cursor-pointer"
           >
             <Sparkles className="w-4 h-4" />
-            <span>{isOptimizing ? 'Analizando equipos...' : 'Pedir sugerencias de mejora'}</span>
+            <span>{isOptimizing ? dict.command.analyzing : dict.command.askSuggestions}</span>
           </button>
 
           <button
@@ -367,16 +345,16 @@ export function AICommandPanel({
             className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium text-slate-200 bg-[#090c11] border border-white/[0.1] rounded-lg hover:bg-white/[0.06] disabled:opacity-50 transition-colors duration-150 cursor-pointer"
           >
             <Wand2 className="w-3.5 h-3.5 text-blue-400" />
-            <span>{isOptimizing ? 'Aplicando...' : 'Aplicar mejoras automáticas'}</span>
+            <span>{isOptimizing ? dict.command.applying : dict.command.applyAuto}</span>
           </button>
         </div>
 
         <div className="pt-4 border-t border-white/[0.07] space-y-2">
-          <p className="text-xs font-medium text-slate-300">Qué analiza en tu celular o TV</p>
+          <p className="text-xs font-medium text-slate-300">{dict.command.whatItChecksTitle}</p>
           <ul className="text-xs text-slate-400 space-y-1.5 leading-relaxed">
-            <li>· Consumo real de batería, temperatura y procesos en segundo plano</li>
-            <li>· Calibración de imagen (evita colores irreales o efecto artificial)</li>
-            <li>· Claridad de diálogos frente a música o efectos fuertes</li>
+            <li>{dict.command.check1}</li>
+            <li>{dict.command.check2}</li>
+            <li>{dict.command.check3}</li>
           </ul>
         </div>
       </div>

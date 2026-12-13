@@ -1,4 +1,5 @@
 import { Bluetooth, Lightbulb, Plus, Smartphone, Speaker, Trash2, Tv, Wifi, WifiOff } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 import { BluetoothDeviceModel, DeviceKind } from '../types/bluetooth';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -35,38 +36,39 @@ export function DeviceSidebar({
   onRemoveDevice,
   onOpenPairModal,
 }: DeviceSidebarProps) {
+  const { dict, fmt } = useI18n();
   const connectedCount = devices.filter((d) => d.connected).length;
 
   return (
     <aside className="w-full lg:w-72 shrink-0 border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-[#0b0e14] flex flex-col">
       <div className="px-4 py-4 border-b border-white/[0.07] flex items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold text-slate-100">Dispositivos</h2>
+          <h2 className="text-sm font-semibold text-slate-100">{dict.sidebar.title}</h2>
           <p className="text-xs text-slate-400 mt-0.5 tabular-nums">
-            {connectedCount} de {devices.length} conectados
+            {fmt(dict.sidebar.connectedCount, { connected: connectedCount, total: devices.length })}
           </p>
         </div>
         <button
           type="button"
           onClick={onOpenPairModal}
           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-200 bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
-          title="Buscar o añadir dispositivo Bluetooth"
+          title={dict.sidebar.addTitle}
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>Añadir</span>
+          <span>{dict.sidebar.addBtn}</span>
         </button>
       </div>
 
       <div className="flex-1 overflow-y-auto divide-y divide-white/[0.06]">
         {devices.length === 0 ? (
           <div className="p-5 text-xs text-slate-400 space-y-2.5">
-            <p className="leading-relaxed">No tienes dispositivos en la lista.</p>
+            <p className="leading-relaxed">{dict.sidebar.emptyText}</p>
             <button
               type="button"
               onClick={onOpenPairModal}
               className="text-blue-400 hover:text-blue-300 hover:underline font-medium cursor-pointer"
             >
-              Vincular tu celular o Smart TV
+              {dict.sidebar.emptyCta}
             </button>
           </div>
         ) : (
@@ -104,24 +106,24 @@ export function DeviceSidebar({
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-slate-100 truncate">{device.name}</p>
                       <p className="text-[11px] text-slate-300 truncate mt-0.5">
-                        {device.brandModel || (device.isDemo ? 'Simulador local de prueba' : 'Dispositivo verificado')}
+                        {device.brandModel || (device.isDemo ? dict.sidebar.demoSim : dict.common.verifiedDevice)}
                       </p>
                       <div className="flex items-center gap-1.5 text-xs text-slate-400 mt-0.5">
                         <span className={device.connected ? 'text-emerald-400 font-medium' : 'text-slate-500'}>
-                          {device.connected ? 'Conectado' : 'Desconectado'}
+                          {device.connected ? dict.sidebar.connected : dict.sidebar.disconnected}
                         </span>
                         <span aria-hidden="true">·</span>
                         <span>
                           {device.isDemo
-                            ? 'Demo local'
+                            ? dict.sidebar.demoLocal
                             : device.transport === 'internet'
-                              ? 'Internet'
+                              ? dict.sidebar.internet
                               : device.isClassicSerial
-                                ? 'BT Clásico'
-                                : 'BLE físico'}
+                                ? dict.sidebar.btClassic
+                                : dict.sidebar.blePhysical}
                         </span>
                         <span aria-hidden="true">·</span>
-                        <span>{device.hasInstalledAI ? 'Con IA' : 'Control directo'}</span>
+                        <span>{device.hasInstalledAI ? dict.sidebar.withAi : dict.sidebar.directControl}</span>
                       </div>
                       <p className="text-[11px] font-mono text-slate-500 mt-1 truncate">
                         {device.address} · {device.rssi} dBm
@@ -136,8 +138,10 @@ export function DeviceSidebar({
                         e.stopPropagation();
                         onToggleConnection(device.id);
                       }}
-                      aria-label={device.connected ? `Desconectar ${device.name}` : `Conectar ${device.name}`}
-                      title={device.connected ? 'Desconectar enlace' : 'Conectar enlace'}
+                      aria-label={fmt(device.connected ? dict.sidebar.disconnectAria : dict.sidebar.connectAria, {
+                        name: device.name,
+                      })}
+                      title={device.connected ? dict.sidebar.disconnectTitle : dict.sidebar.connectTitle}
                       className={`p-1.5 rounded-md border transition-colors duration-150 cursor-pointer ${
                         device.connected
                           ? 'border-white/[0.12] text-emerald-400 bg-[#090c11] hover:bg-white/[0.06]'
@@ -152,8 +156,8 @@ export function DeviceSidebar({
                         e.stopPropagation();
                         onRemoveDevice(device.id);
                       }}
-                      aria-label={`Quitar ${device.name}`}
-                      title="Quitar de la lista"
+                      aria-label={fmt(dict.sidebar.removeAria, { name: device.name })}
+                      title={dict.sidebar.removeTitle}
                       className="p-1.5 rounded-md border border-white/[0.07] text-slate-500 bg-[#090c11] hover:text-rose-400 hover:border-rose-900 transition-colors duration-150 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

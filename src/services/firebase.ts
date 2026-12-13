@@ -144,7 +144,32 @@ export async function signOutUser() {
   return signOut(auth);
 }
 
-export async function recordSiteVisitOnce(): Promise<number | null> {
+const OWNER_DEVICE_KEY = 'nexoble_owner_device_excluded';
+
+export function isOwnerVisitExcluded(): boolean {
+  if (auth.currentUser?.email?.toLowerCase() === ADMIN_EMAIL) {
+    return true;
+  }
+  try {
+    return localStorage.getItem(OWNER_DEVICE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function markOwnerDeviceExcluded(excluded: boolean): void {
+  try {
+    if (excluded) {
+      localStorage.setItem(OWNER_DEVICE_KEY, '1');
+    } else {
+      localStorage.removeItem(OWNER_DEVICE_KEY);
+    }
+  } catch {
+    // Ignorar si localStorage está restringido
+  }
+}
+
+export async function recordSiteVisitOnce(skipIncrement = false): Promise<number | null> {
   const path = 'stats/site';
   const statsRef = doc(db, 'stats', 'site');
   const sessionKey = 'nexoble_visit_counted';
@@ -156,7 +181,7 @@ export async function recordSiteVisitOnce(): Promise<number | null> {
     alreadyCounted = false;
   }
 
-  if (alreadyCounted) {
+  if (alreadyCounted || skipIncrement || isOwnerVisitExcluded()) {
     try {
       const snap = await getDoc(statsRef);
       if (snap.exists()) {

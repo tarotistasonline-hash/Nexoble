@@ -11,9 +11,11 @@ import {
   adminSavePaymentSettings,
   adminUpdateUserPlan,
   getPaymentSettings,
+  isOwnerVisitExcluded,
   signInWithGoogle,
   signOutUser,
 } from '../services/firebase';
+import { useI18n } from '../i18n/I18nContext';
 
 export interface VoiceQuotaStatus {
   used: number;
@@ -21,6 +23,8 @@ export interface VoiceQuotaStatus {
   remaining: number | null;
   unlimited: boolean;
   voiceCredits: number;
+  plan?: UserPlan;
+  proExpiresAt?: number | null;
 }
 
 interface PlansModalProps {
@@ -30,16 +34,20 @@ interface PlansModalProps {
   profile: UserProfile | null;
   voiceQuota: VoiceQuotaStatus;
   totalVisits: number | null;
+  getAuthHeaders: () => Promise<Record<string, string>>;
   onRefreshQuotaAndProfile: () => Promise<void>;
 }
 
 const PAYMENT_LINK_PACK = (import.meta.env.VITE_PAYMENT_LINK_PACK as string | undefined)?.trim() || '';
 const PAYMENT_LINK_PRO = (import.meta.env.VITE_PAYMENT_LINK_PRO as string | undefined)?.trim() || '';
 
-function formatPlanLabel(plan?: UserPlan): string {
-  if (plan === 'pro') return 'NexoBLE Pro';
-  if (plan === 'pack') return 'Pack 100 Voces';
-  return 'Plan Gratis';
+function formatPlanLabel(
+  plan: UserPlan | undefined,
+  labels: { planPro: string; planPack: string; planFree: string }
+): string {
+  if (plan === 'pro') return labels.planPro;
+  if (plan === 'pack') return labels.planPack;
+  return labels.planFree;
 }
 
 export function PlansModal({
@@ -49,8 +57,10 @@ export function PlansModal({
   profile,
   voiceQuota,
   totalVisits,
+  getAuthHeaders,
   onRefreshQuotaAndProfile,
 }: PlansModalProps) {
+  const { dict, locale, fmt } = useI18n();
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [adminUsers, setAdminUsers] = useState<UserProfile[]>([]);
@@ -66,6 +76,12 @@ export function PlansModal({
   const [paymentSavedNotice, setPaymentSavedNotice] = useState<string | null>(null);
   const [showSupportContact, setShowSupportContact] = useState(false);
   const [copiedSupport, setCopiedSupport] = useState(false);
+  const [apiProviders, setApiProviders] = useState<{
+    paypalApiReady: boolean;
+    mercadopagoApiReady: boolean;
+  }>({ paypalApiReady: false, mercadopagoApiReady: false });
+  const [checkoutBusy, setCheckoutBusy] = useState<string | null>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   const supportEmail = ['azulbaires', 'gmail.com'].join('@');
 
@@ -86,6 +102,18 @@ export function PlansModal({
       })
       .catch(() => undefined);
 
+    fetch('/api/payments/providers')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p: { paypalApiReady?: boolean; mercadopagoApiReady?: boolean } | null) => {
+        if (!cancelled && p) {
+          setApiProviders({
+            paypalApiReady: Boolean(p.paypalApiReady),
+            mercadopagoApiReady: Boolean(p.mercadopagoApiReady),
+          });
+        }
+      })
+      .catch(() => undefined);
+
     return () => {
       cancelled = true;
     };
@@ -102,7 +130,7 @@ export function PlansModal({
       })
       .catch((err) => {
         if (!cancelled) {
-          setAdminError(err instanceof Error ? err.message : 'No se pudo cargar la lista de usuarios.');
+          setAdminError(err instanceof Error ? err.message : dict.plans.loadUsersErr);
         }
       })
       .finally(() => {
@@ -138,7 +166,7 @@ export function PlansModal({
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       if (!msg.includes('popup-closed-by-user')) {
-        setAuthError('No se pudo completar el inicio de sesión con Google.');
+        setAuthError(dict.plans.authError);
       }
     } finally {
       setAuthBusy(false);
@@ -151,7 +179,7 @@ export function PlansModal({
     try {
       await signOutUser();
     } catch {
-      setAuthError('No se pudo cerrar la sesión.');
+      setAuthError(dict.plans.logoutError);
     } finally {
       setAuthBusy(false);
     }
@@ -166,14 +194,49 @@ export function PlansModal({
       setAdminUsers(updated);
       await onRefreshQuotaAndProfile();
     } catch (err) {
-      setAdminError(err instanceof Error ? err.message : 'No se pudo actualizar el plan del usuario.');
+      setAdminError(err instanceof Error ? err.message : dict.plans.updatePlanErr);
     } finally {
       setUpdatingUid(null);
     }
   }
 
-  const currentPlan: UserPlan = profile?.plan || 'free';
-  const effectiveCredits = profile?.voiceCredits ?? voiceQuota.voiceCredits ?? 0;
+  async function startAutoCheckout(provider: 'paypal' | 'mercadopago', plan: 'pack' | 'pro') {
+    setCheckoutError(null);
+    if (!user) {
+      setCheckoutError(dict.plans.mustLoginFirst);
+      return;
+    }
+    const key = `${provider}:${plan}`;
+    setCheckoutBusy(key);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/payments/create-checkout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...headers,
+        },
+        body: JSON.stringify({ provider, plan }),
+      });
+      const data = (await res.json().catch(() => null)) as { approvalUrl?: string; error?: string } | null;
+      if (!res.ok || !data?.approvalUrl) {
+        throw new Error(data?.error || dict.plans.autoPayError);
+      }
+      window.location.assign(data.approvalUrl);
+    } catch (err) {
+      setCheckoutError(err instanceof Error ? err.message : dict.plans.autoPayError);
+    } finally {
+      setCheckoutBusy(null);
+    }
+  }
+
+  const currentPlan: UserPlan =
+    voiceQuota.plan === 'pro' || profile?.plan === 'pro'
+      ? 'pro'
+      : voiceQuota.plan === 'pack' || profile?.plan === 'pack'
+        ? 'pack'
+        : 'free';
+  const effectiveCredits = Math.max(voiceQuota.voiceCredits ?? 0, profile?.voiceCredits ?? 0);
 
   return (
     <div
@@ -186,16 +249,16 @@ export function PlansModal({
         <div className="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between gap-4">
           <div>
             <h2 id="plans-modal-title" className="font-display text-lg font-semibold text-white">
-              Planes y Cuenta NexoBLE
+              {dict.plans.title}
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              3 diálogos IA ↔ IA con voz gratis por día · Texto y control de dispositivos siempre ilimitados
+              {dict.plans.subtitle}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar Planes y Cuenta"
+            aria-label={dict.plans.closeAria}
             className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -213,16 +276,16 @@ export function PlansModal({
                       {profile?.displayName || user.displayName || user.email}
                     </span>
                     <span className="px-2 py-0.5 text-[11px] font-medium rounded-md bg-blue-950/60 text-blue-300 border border-blue-800/70">
-                      {isAdmin ? 'Propietario · Acceso completo' : formatPlanLabel(currentPlan)}
+                      {isAdmin ? dict.plans.ownerFullAccess : formatPlanLabel(currentPlan, dict.plans)}
                     </span>
                   </div>
                   <p className="text-xs text-slate-400">{user.email}</p>
                 </>
               ) : (
                 <>
-                  <p className="text-sm font-semibold text-white">Sesión de invitado</p>
+                  <p className="text-sm font-semibold text-white">{dict.plans.guestSession}</p>
                   <p className="text-xs text-slate-400 text-justify">
-                    Inicia sesión con Google para guardar tus créditos de voz y conservar tu plan en cualquier dispositivo.
+                    {dict.plans.guestDesc}
                   </p>
                 </>
               )}
@@ -230,12 +293,15 @@ export function PlansModal({
                 <span className="inline-flex items-center gap-1.5">
                   <Volume2 className="w-3.5 h-3.5 text-blue-400" />
                   {voiceQuota.unlimited
-                    ? 'Voz IA ↔ IA ilimitada activa'
-                    : `Voz gratis hoy: ${voiceQuota.remaining ?? FREE_DAILY_VOICE_LIMIT} de ${voiceQuota.limit}`}
+                    ? dict.plans.voiceUnlimitedActive
+                    : fmt(dict.plans.voiceFreeToday, {
+                        remaining: voiceQuota.remaining ?? FREE_DAILY_VOICE_LIMIT,
+                        limit: voiceQuota.limit,
+                      })}
                 </span>
                 {effectiveCredits > 0 && (
                   <span className="text-emerald-300 font-medium">
-                    Créditos extra: {effectiveCredits} voces
+                    {fmt(dict.plans.extraCredits, { credits: effectiveCredits })}
                   </span>
                 )}
               </div>
@@ -250,7 +316,7 @@ export function PlansModal({
                   className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-200 bg-[#0e1219] hover:bg-white/[0.06] border border-white/[0.1] rounded-lg cursor-pointer disabled:opacity-50"
                 >
                   <LogOut className="w-3.5 h-3.5" />
-                  <span>Cerrar sesión</span>
+                  <span>{dict.plans.logout}</span>
                 </button>
               ) : (
                 <button
@@ -260,7 +326,7 @@ export function PlansModal({
                   className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg cursor-pointer disabled:opacity-50"
                 >
                   <LogIn className="w-3.5 h-3.5" />
-                  <span>{authBusy ? 'Conectando...' : 'Entrar con Google'}</span>
+                  <span>{authBusy ? dict.plans.connecting : dict.plans.loginGoogle}</span>
                 </button>
               )}
             </div>
@@ -272,40 +338,46 @@ export function PlansModal({
             </div>
           )}
 
+          {checkoutError && (
+            <div className="px-4 py-2.5 text-xs text-amber-200 bg-amber-950/50 border border-amber-800/70 rounded-lg">
+              {checkoutError}
+            </div>
+          )}
+
           {/* Planes */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Plan Gratis */}
             <div className="bg-[#090c11] border border-white/[0.08] rounded-xl p-5 flex flex-col justify-between space-y-4">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-display text-base font-semibold text-white">Plan Gratis</h3>
+                  <h3 className="font-display text-base font-semibold text-white">{dict.plans.planFree}</h3>
                   {currentPlan === 'free' && !isAdmin && (
                     <span className="px-2 py-0.5 text-[11px] font-medium rounded-md bg-white/[0.06] text-slate-300 border border-white/[0.1]">
-                      Actual
+                      {dict.plans.currentBadge}
                     </span>
                   )}
                 </div>
-                <p className="text-2xl font-display font-bold text-white">USD $0</p>
+                <p className="text-2xl font-display font-bold text-white">{dict.plans.freePrice}</p>
                 <p className="text-xs text-slate-400 leading-relaxed text-justify">
-                  Ideal para probar NexoBLE y usar el diálogo por texto todos los días sin límites.
+                  {dict.plans.freeDesc}
                 </p>
                 <ul className="space-y-2 pt-2 text-xs text-slate-300">
                   <li className="flex items-start gap-2">
                     <Check className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" />
-                    <span>3 diálogos IA ↔ IA con doble voz por día</span>
+                    <span>{dict.plans.freeFeat1}</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" />
-                    <span>Diálogos IA ↔ IA en texto ilimitados</span>
+                    <span>{dict.plans.freeFeat2}</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" />
-                    <span>Control por Bluetooth y Puente por Internet</span>
+                    <span>{dict.plans.freeFeat3}</span>
                   </li>
                 </ul>
               </div>
               <div className="pt-2 border-t border-white/[0.07] text-[11px] text-slate-400">
-                Incluido automáticamente al ingresar.
+                {dict.plans.freeFooter}
               </div>
             </div>
 
@@ -313,51 +385,71 @@ export function PlansModal({
             <div className="bg-[#090c11] border border-blue-900/50 rounded-xl p-5 flex flex-col justify-between space-y-4">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-display text-base font-semibold text-white">Pack 100 Voces</h3>
+                  <h3 className="font-display text-base font-semibold text-white">{dict.plans.packTitle}</h3>
                   {currentPlan === 'pack' && (
                     <span className="px-2 py-0.5 text-[11px] font-medium rounded-md bg-blue-950/70 text-blue-300 border border-blue-800/70">
-                      Activo
+                      {dict.plans.activeBadge}
                     </span>
                   )}
                 </div>
                 <div>
-                  <p className="text-2xl font-display font-bold text-white">USD $2,99</p>
-                  <p className="text-[11px] text-slate-400">Pago único · sin vencimiento</p>
+                  <p className="text-2xl font-display font-bold text-white">{dict.plans.packPrice}</p>
+                  <p className="text-[11px] text-slate-400">{dict.plans.packBilling}</p>
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed text-justify">
-                  Suma 100 diálogos adicionales con voz cuando superes los 3 diarios gratis.
+                  {dict.plans.packDesc}
                 </p>
                 <ul className="space-y-2 pt-2 text-xs text-slate-300">
                   <li className="flex items-start gap-2">
                     <Check className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" />
-                    <span>100 diálogos adicionales con doble voz</span>
+                    <span>{dict.plans.packFeat1}</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" />
-                    <span>Mantiene los 3 diálogos gratis diarios</span>
+                    <span>{dict.plans.packFeat2}</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" />
-                    <span>Los créditos nunca caducan</span>
+                    <span>{dict.plans.packFeat3}</span>
                   </li>
                 </ul>
               </div>
-              <div className="pt-2 border-t border-white/[0.07]">
-                {resolvedPackUrl ? (
-                  <a
-                    href={resolvedPackUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block w-full text-center px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors"
+              <div className="pt-2 border-t border-white/[0.07] space-y-2">
+                {apiProviders.paypalApiReady && (
+                  <button
+                    type="button"
+                    disabled={checkoutBusy !== null}
+                    onClick={() => void startAutoCheckout('paypal', 'pack')}
+                    className="block w-full text-center px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    Adquirir Pack 100 Voces
-                  </a>
-                ) : (
-                  <p className="text-[11px] text-slate-400 leading-relaxed text-justify">
-                    {isAdmin
-                      ? 'Ingresa tu usuario de PayPal.Me abajo en "Administración del titular" para activar este botón.'
-                      : 'Enlace de pago disponible próximamente.'}
-                  </p>
+                    {checkoutBusy === 'paypal:pack' ? dict.plans.connectingPaypal : dict.plans.payPaypalAuto}
+                  </button>
+                )}
+                {apiProviders.mercadopagoApiReady && (
+                  <button
+                    type="button"
+                    disabled={checkoutBusy !== null}
+                    onClick={() => void startAutoCheckout('mercadopago', 'pack')}
+                    className="block w-full text-center px-4 py-2 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-500 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {checkoutBusy === 'mercadopago:pack' ? dict.plans.connectingMp : dict.plans.payMpAuto}
+                  </button>
+                )}
+                {!apiProviders.paypalApiReady && !apiProviders.mercadopagoApiReady && (
+                  resolvedPackUrl ? (
+                    <a
+                      href={resolvedPackUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block w-full text-center px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors"
+                    >
+                      {dict.plans.buyPack}
+                    </a>
+                  ) : (
+                    <p className="text-[11px] text-slate-400 leading-relaxed text-justify">
+                      {isAdmin ? dict.plans.adminConfigPaypal : dict.plans.comingSoon}
+                    </p>
+                  )
                 )}
               </div>
             </div>
@@ -368,52 +460,78 @@ export function PlansModal({
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-display text-base font-semibold text-white inline-flex items-center gap-1.5">
                     <Crown className="w-4 h-4 text-amber-300" />
-                    <span>NexoBLE Pro</span>
+                    <span>{dict.plans.proTitle}</span>
                   </h3>
                   {currentPlan === 'pro' && (
                     <span className="px-2 py-0.5 text-[11px] font-medium rounded-md bg-amber-950/60 text-amber-200 border border-amber-800/70">
-                      Activo
+                      {dict.plans.activeBadge}
                     </span>
                   )}
                 </div>
                 <div>
-                  <p className="text-2xl font-display font-bold text-white">USD $4,99</p>
-                  <p className="text-[11px] text-slate-400">Pase mensual (30 días)</p>
+                  <p className="text-2xl font-display font-bold text-white">{dict.plans.proPrice}</p>
+                  <p className="text-[11px] text-slate-400">
+                    {voiceQuota.proExpiresAt
+                      ? fmt(dict.plans.proActiveUntil, {
+                          date: new Date(voiceQuota.proExpiresAt).toLocaleDateString(locale),
+                        })
+                      : dict.plans.proMonthly}
+                  </p>
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed text-justify">
-                  Pensado para uso intensivo diario sin límite de audio ni preocupaciones por créditos.
+                  {dict.plans.proDesc}
                 </p>
                 <ul className="space-y-2 pt-2 text-xs text-slate-300">
                   <li className="flex items-start gap-2">
                     <Check className="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5" />
-                    <span>Diálogos IA ↔ IA con voz ilimitados</span>
+                    <span>{dict.plans.proFeat1}</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5" />
-                    <span>Reproducción individual y completa sin tope</span>
+                    <span>{dict.plans.proFeat2}</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5" />
-                    <span>Respaldo de cuenta en todos tus dispositivos</span>
+                    <span>{dict.plans.proFeat3}</span>
                   </li>
                 </ul>
               </div>
-              <div className="pt-2 border-t border-white/[0.07]">
-                {resolvedProUrl ? (
-                  <a
-                    href={resolvedProUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block w-full text-center px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors"
+              <div className="pt-2 border-t border-white/[0.07] space-y-2">
+                {apiProviders.paypalApiReady && (
+                  <button
+                    type="button"
+                    disabled={checkoutBusy !== null}
+                    onClick={() => void startAutoCheckout('paypal', 'pro')}
+                    className="block w-full text-center px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    Adquirir NexoBLE Pro
-                  </a>
-                ) : (
-                  <p className="text-[11px] text-slate-400 leading-relaxed text-justify">
-                    {isAdmin
-                      ? 'Ingresa tu usuario de PayPal.Me abajo en "Administración del titular" para activar este botón.'
-                      : 'Enlace de pago disponible próximamente.'}
-                  </p>
+                    {checkoutBusy === 'paypal:pro' ? dict.plans.connectingPaypal : dict.plans.payPaypalAuto}
+                  </button>
+                )}
+                {apiProviders.mercadopagoApiReady && (
+                  <button
+                    type="button"
+                    disabled={checkoutBusy !== null}
+                    onClick={() => void startAutoCheckout('mercadopago', 'pro')}
+                    className="block w-full text-center px-4 py-2 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-500 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {checkoutBusy === 'mercadopago:pro' ? dict.plans.connectingMp : dict.plans.payMpAuto}
+                  </button>
+                )}
+                {!apiProviders.paypalApiReady && !apiProviders.mercadopagoApiReady && (
+                  resolvedProUrl ? (
+                    <a
+                      href={resolvedProUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block w-full text-center px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors"
+                    >
+                      {dict.plans.buyPro}
+                    </a>
+                  ) : (
+                    <p className="text-[11px] text-slate-400 leading-relaxed text-justify">
+                      {isAdmin ? dict.plans.adminConfigPaypal : dict.plans.comingSoon}
+                    </p>
+                  )
                 )}
               </div>
             </div>
@@ -421,10 +539,8 @@ export function PlansModal({
 
           <div className="bg-[#090c11] border border-white/[0.08] rounded-xl px-4 py-3.5 text-xs text-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <p className="leading-relaxed text-justify flex-1">
-              <span className="font-semibold text-white">Activación y soporte:</span>{' '}
-              {showSupportContact
-                ? 'Envía el correo con el que ingresaste a NexoBLE y tu comprobante de PayPal a la dirección de contacto:'
-                : '¿Ya realizaste tu pago por PayPal o tienes alguna consulta sobre tu cuenta?'}
+              <span className="font-semibold text-white">{dict.plans.supportLabel}</span>{' '}
+              {showSupportContact ? dict.plans.supportPromptShown : dict.plans.supportPromptHidden}
             </p>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               {showSupportContact ? (
@@ -444,7 +560,7 @@ export function PlansModal({
                     }}
                     className="px-2.5 py-1.5 text-[11px] font-medium text-slate-200 bg-[#0e1219] hover:bg-white/[0.06] border border-white/[0.1] rounded-md cursor-pointer"
                   >
-                    {copiedSupport ? 'Copiado' : 'Copiar'}
+                    {copiedSupport ? dict.common.copied : dict.common.copy}
                   </button>
                 </>
               ) : (
@@ -453,7 +569,7 @@ export function PlansModal({
                   onClick={() => setShowSupportContact(true)}
                   className="px-3.5 py-1.5 text-xs font-medium text-slate-200 bg-[#0e1219] hover:bg-white/[0.06] border border-white/[0.12] rounded-md cursor-pointer"
                 >
-                  Comunícate con soporte
+                  {dict.plans.supportBtn}
                 </button>
               )}
             </div>
@@ -465,20 +581,25 @@ export function PlansModal({
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] pb-3">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-blue-400" />
-                  <h3 className="font-display text-sm font-semibold text-white">
-                    Administración del titular
-                  </h3>
+                  <div>
+                    <h3 className="font-display text-sm font-semibold text-white">
+                      {dict.plans.adminTitle}
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      {isOwnerVisitExcluded() ? dict.plans.adminExcluded : dict.plans.adminCounting}
+                    </p>
+                  </div>
                 </div>
                 <div className="flex items-center gap-4 text-xs text-slate-300">
                   <span>
-                    Visitas totales:{' '}
+                    {dict.plans.totalVisits}{' '}
                     <strong className="text-white font-mono">
-                      {totalVisits !== null ? totalVisits.toLocaleString('es-ES') : '—'}
+                      {totalVisits !== null ? totalVisits.toLocaleString(locale) : '—'}
                     </strong>
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <Users className="w-3.5 h-3.5 text-slate-400" />
-                    {adminUsers.length} cuentas
+                    {fmt(dict.plans.accountsCount, { count: adminUsers.length })}
                   </span>
                 </div>
               </div>
@@ -487,21 +608,34 @@ export function PlansModal({
                 <p className="text-xs text-rose-300">{adminError}</p>
               )}
 
+              {(apiProviders.paypalApiReady || apiProviders.mercadopagoApiReady) && (
+                <div className="bg-[#0e1219] border border-emerald-800/50 rounded-lg px-3.5 py-2.5 text-[11px] text-emerald-300">
+                  {fmt(dict.plans.autoActiveLabel, {
+                    providers: [
+                      apiProviders.paypalApiReady ? 'PayPal' : '',
+                      apiProviders.mercadopagoApiReady ? 'Mercado Pago' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · '),
+                  })}
+                </div>
+              )}
+
               {/* Configuración directa de PayPal / enlaces de cobro */}
               <div className="bg-[#0e1219] border border-white/[0.08] rounded-lg p-4 space-y-3">
                 <div>
                   <h4 className="text-xs font-semibold text-white">
-                    Tus enlaces de cobro (PayPal.Me)
+                    {dict.plans.paypalMeTitle}
                   </h4>
                   <p className="text-[11px] text-slate-400 mt-0.5 text-justify">
-                    Escribe tu usuario de PayPal.Me (por ejemplo, si tu enlace es paypal.me/MiUsuario, escribe MiUsuario) y se activarán automáticamente ambos botones de pago arriba.
+                    {dict.plans.paypalMeDesc}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div>
                     <label htmlFor="admin-paypal-user" className="block text-[11px] text-slate-300 mb-1">
-                      Usuario de PayPal.Me
+                      {dict.plans.paypalUserLabel}
                     </label>
                     <input
                       id="admin-paypal-user"
@@ -511,13 +645,13 @@ export function PlansModal({
                         setPaypalInput(e.target.value);
                         setPaymentSavedNotice(null);
                       }}
-                      placeholder="Ej. MiUsuario"
+                      placeholder={dict.plans.paypalUserPlaceholder}
                       className="w-full px-3 py-1.5 text-xs bg-[#090c11] text-slate-100 border border-white/[0.1] rounded-md placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
                   <div>
                     <label htmlFor="admin-pack-url" className="block text-[11px] text-slate-400 mb-1">
-                      URL Pack opcional (si no usas PayPal.Me)
+                      {dict.plans.packUrlLabel}
                     </label>
                     <input
                       id="admin-pack-url"
@@ -533,7 +667,7 @@ export function PlansModal({
                   </div>
                   <div>
                     <label htmlFor="admin-pro-url" className="block text-[11px] text-slate-400 mb-1">
-                      URL Pro opcional (si no usas PayPal.Me)
+                      {dict.plans.proUrlLabel}
                     </label>
                     <input
                       id="admin-pro-url"
@@ -570,10 +704,10 @@ export function PlansModal({
                         setPaypalInput(saved.paypalUser);
                         setCustomPackInput(saved.packUrl);
                         setCustomProInput(saved.proUrl);
-                        setPaymentSavedNotice('Enlaces guardados. Los botones de cobro ya están activos.');
+                        setPaymentSavedNotice(dict.plans.linksSaved);
                       } catch (err) {
                         setAdminError(
-                          err instanceof Error ? err.message : 'No se pudieron guardar los enlaces.'
+                          err instanceof Error ? err.message : dict.plans.saveLinksErr
                         );
                       } finally {
                         setSavingPayments(false);
@@ -581,15 +715,15 @@ export function PlansModal({
                     }}
                     className="px-3.5 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-md cursor-pointer disabled:opacity-50"
                   >
-                    {savingPayments ? 'Guardando...' : 'Guardar enlaces de cobro'}
+                    {savingPayments ? dict.plans.saving : dict.plans.saveLinks}
                   </button>
                 </div>
               </div>
 
               {adminLoading ? (
-                <p className="text-xs text-slate-400">Cargando usuarios registrados...</p>
+                <p className="text-xs text-slate-400">{dict.plans.loadingUsers}</p>
               ) : adminUsers.length === 0 ? (
-                <p className="text-xs text-slate-400">Todavía no hay usuarios registrados aparte de tu sesión.</p>
+                <p className="text-xs text-slate-400">{dict.plans.noUsersYet}</p>
               ) : (
                 <div className="space-y-2">
                   {adminUsers.map((u) => {
@@ -604,7 +738,9 @@ export function PlansModal({
                             {u.displayName} <span className="text-slate-400 font-normal">({u.email})</span>
                           </p>
                           <p className="text-[11px] text-slate-400 mt-0.5">
-                            Plan: <span className="text-slate-200">{formatPlanLabel(u.plan)}</span> · Créditos:{' '}
+                            {dict.plans.planLabel}{' '}
+                            <span className="text-slate-200">{formatPlanLabel(u.plan, dict.plans)}</span> ·{' '}
+                            {dict.plans.creditsLabel}{' '}
                             <span className="font-mono text-slate-200">{u.voiceCredits || 0}</span>
                           </p>
                         </div>
@@ -617,7 +753,7 @@ export function PlansModal({
                             }
                             className="px-2.5 py-1 text-[11px] font-medium bg-blue-950/60 hover:bg-blue-900/60 text-blue-200 border border-blue-800/70 rounded-md cursor-pointer disabled:opacity-50"
                           >
-                            +100 Voces
+                            {dict.plans.add100Btn}
                           </button>
                           <button
                             type="button"
@@ -625,7 +761,7 @@ export function PlansModal({
                             onClick={() => void handleAdminGrant(u, 'pro', u.voiceCredits || 0)}
                             className="px-2.5 py-1 text-[11px] font-medium bg-amber-950/50 hover:bg-amber-900/50 text-amber-200 border border-amber-800/70 rounded-md cursor-pointer disabled:opacity-50"
                           >
-                            Activar Pro
+                            {dict.plans.activateProBtn}
                           </button>
                           <button
                             type="button"
@@ -633,7 +769,7 @@ export function PlansModal({
                             onClick={() => void handleAdminGrant(u, 'free', 0)}
                             className="px-2.5 py-1 text-[11px] font-medium bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 border border-white/[0.08] rounded-md cursor-pointer disabled:opacity-50"
                           >
-                            Gratis
+                            {dict.plans.freeBtn}
                           </button>
                         </div>
                       </div>

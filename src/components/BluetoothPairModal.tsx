@@ -19,6 +19,7 @@ import {
   isWebSerialSupported,
 } from '../services/webBluetooth';
 import { BluetoothDeviceModel } from '../types/bluetooth';
+import { useI18n } from '../i18n/I18nContext';
 
 interface BluetoothPairModalProps {
   isOpen: boolean;
@@ -44,6 +45,7 @@ export function BluetoothPairModal({
   onAddVirtualDevice,
   onOpenSelfAsRemote,
 }: BluetoothPairModalProps) {
+  const { dict, locale, fmt } = useI18n();
   const [modalTab, setModalTab] = useState<'bluetooth' | 'internet'>('bluetooth');
   const [btSubMode, setBtSubMode] = useState<'ble' | 'classic_spp'>('ble');
 
@@ -83,7 +85,7 @@ export function BluetoothPairModal({
         if (parsed?.code && parsed?.remoteToken) {
           setRememberedRemote({
             code: parsed.code,
-            deviceName: parsed.deviceName || 'Este equipo',
+            deviceName: parsed.deviceName || dict.common.thisDevice,
           });
           return;
         }
@@ -92,7 +94,7 @@ export function BluetoothPairModal({
       // Ignorar storage inválido
     }
     setRememberedRemote(null);
-  }, [isOpen]);
+  }, [isOpen, dict.common.thisDevice]);
 
   const shareUrl =
     typeof window !== 'undefined' && roomCode
@@ -130,7 +132,7 @@ export function BluetoothPairModal({
         if (data.remoteJoined) {
           setRemoteConnectedInfo({
             deviceName: data.deviceName,
-            brandModel: data.brandModel || 'Dispositivo Web',
+            brandModel: data.brandModel || dict.common.webDevice,
             kind: data.kind,
             hasInstalledAI: data.hasInstalledAI,
             aiName: data.aiName,
@@ -172,7 +174,7 @@ export function BluetoothPairModal({
         setErrorMsg(null);
         return;
       }
-      const msg = errObj.message || 'No se pudo completar el emparejamiento Bluetooth.';
+      const msg = errObj.message || dict.pair.errBleFailed;
       setErrorMsg(msg);
     } finally {
       setIsScanning(false);
@@ -196,7 +198,7 @@ export function BluetoothPairModal({
         setErrorMsg(null);
         return;
       }
-      const msg = errObj.message || 'No se pudo abrir el puerto Bluetooth clásico (SPP).';
+      const msg = errObj.message || dict.pair.errSppFailed;
       setErrorMsg(msg);
     } finally {
       setIsScanning(false);
@@ -210,7 +212,7 @@ export function BluetoothPairModal({
     try {
       const res = await fetch('/api/bridge/create', { method: 'POST' });
       const data = await res.json().catch(() => null);
-      if (!res.ok || !data) throw new Error(data?.error || 'No se pudo generar el código de enlace.');
+      if (!res.ok || !data) throw new Error(data?.error || dict.pair.errRoomCreate);
       setRoomCode(data.code);
       setHostToken(data.hostToken);
     } catch (err) {
@@ -218,7 +220,7 @@ export function BluetoothPairModal({
       setErrorMsg(
         rawMsg && !rawMsg.toLowerCase().includes('failed to fetch')
           ? rawMsg
-          : 'No se pudo contactar al servidor para crear la sala privada. Verifica tu Internet e inténtalo de nuevo.'
+          : dict.pair.errRoomNetwork
       );
     } finally {
       setCreatingRoom(false);
@@ -239,7 +241,7 @@ export function BluetoothPairModal({
       });
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error || 'No se pudo aprobar la conexión privada.');
+        throw new Error(errData.error || dict.pair.errApprove);
       }
 
       const model: BluetoothDeviceModel = {
@@ -261,16 +263,19 @@ export function BluetoothPairModal({
         aiProfile: remoteConnectedInfo.hasInstalledAI
           ? {
               name: remoteConnectedInfo.aiName,
-              engine: 'Puente Internet en tiempo real',
+              engine: dict.pair.netEngine,
               capabilities: [
-                'Recepción de órdenes remotas por Internet',
-                'Diálogo directo entre inteligencias artificiales',
-                'Sincronización de estado en vivo',
+                dict.pair.netCap1,
+                dict.pair.netCap2,
+                dict.pair.netCap3,
               ],
-              persona: `Inteligencia residente en ${remoteConnectedInfo.deviceName} (${remoteConnectedInfo.brandModel}) conectada vía Internet.`,
+              persona: fmt(dict.pair.netPersona, {
+                name: remoteConnectedInfo.deviceName,
+                brand: remoteConnectedInfo.brandModel,
+              }),
             }
           : undefined,
-        gattServices: [`Internet Bridge (${roomCode})`, 'Sincronización HTTP privada'],
+        gattServices: [`Internet Bridge (${roomCode})`, dict.pair.netServiceSync],
         state: {
           power: Boolean(remoteConnectedInfo.state?.power ?? true),
           volume: Number(remoteConnectedInfo.state?.volume ?? 50),
@@ -282,7 +287,7 @@ export function BluetoothPairModal({
             ? { doNotDisturb: false, batterySaver: false, batteryLevel: 85 }
             : {}),
         },
-        lastSyncAt: new Date().toLocaleTimeString('es-ES', { hour12: false }),
+        lastSyncAt: new Date().toLocaleTimeString(locale, { hour12: false }),
       };
       onAddVirtualDevice(model, hostToken);
       setRoomCode(null);
@@ -290,7 +295,7 @@ export function BluetoothPairModal({
       setRemoteConnectedInfo(null);
       onClose();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Error al confirmar el dispositivo.');
+      setErrorMsg(err instanceof Error ? err.message : dict.pair.errConfirm);
     }
   }
 
@@ -317,11 +322,11 @@ export function BluetoothPairModal({
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="bg-[#0e1219] border border-white/[0.1] rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl text-slate-100">
         <div className="sticky top-0 bg-[#0e1219]/95 backdrop-blur-md px-6 py-4 border-b border-white/[0.08] flex items-center justify-between z-10">
-          <h2 className="font-display text-lg font-semibold text-white">Vincular tu propio dispositivo</h2>
+          <h2 className="font-display text-lg font-semibold text-white">{dict.pair.title}</h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar ventana"
+            aria-label={dict.pair.closeAria}
             className="p-1.5 text-slate-400 hover:text-slate-100 rounded-md cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -341,7 +346,7 @@ export function BluetoothPairModal({
               }`}
             >
               <Bluetooth className="w-3.5 h-3.5" />
-              <span>Bluetooth</span>
+              <span>{dict.pair.tabBt}</span>
             </button>
             <button
               type="button"
@@ -354,7 +359,7 @@ export function BluetoothPairModal({
               }`}
             >
               <Globe className="w-3.5 h-3.5" />
-              <span>Vía Internet (Código privado)</span>
+              <span>{dict.pair.tabNet}</span>
             </button>
           </div>
         </div>
@@ -374,7 +379,7 @@ export function BluetoothPairModal({
                       btSubMode === 'ble' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-100'
                     }`}
                   >
-                    Bluetooth BLE (GATT)
+                    {dict.pair.subBle}
                   </button>
                   <button
                     type="button"
@@ -386,7 +391,7 @@ export function BluetoothPairModal({
                       btSubMode === 'classic_spp' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-100'
                     }`}
                   >
-                    Bluetooth Clásico (Puerto SPP)
+                    {dict.pair.subSpp}
                   </button>
                 </div>
                 <Bluetooth className="w-5 h-5 text-blue-400 shrink-0" />
@@ -396,16 +401,16 @@ export function BluetoothPairModal({
                 <>
                   <div>
                     <h3 className="font-display text-sm font-semibold text-white">
-                      Filtrar exactamente tu TV o celular antes de buscar (Bluetooth BLE)
+                      {dict.pair.bleFilterTitle}
                     </h3>
                     <p className="text-xs text-slate-400 mt-1 leading-relaxed text-justify">
-                      Escribe la marca o el nombre exacto de tu equipo (por ejemplo <span className="text-slate-200">Samsung</span> o <span className="text-slate-200">LG</span>) para no ver equipos de vecinos. Si conectas dos celulares Android y el segundo no aparece en BLE, usa la pestaña <span className="text-slate-200">Vía Internet (Código privado)</span>.
+                      {dict.pair.bleFilterBody}
                     </p>
                   </div>
 
                   <div className="space-y-2">
                     <label htmlFor="ble-name-filter" className="block text-xs font-medium text-slate-300">
-                      Nombre o marca de tu dispositivo
+                      {dict.pair.bleNameLabel}
                     </label>
                     <div className="relative">
                       <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -414,7 +419,7 @@ export function BluetoothPairModal({
                         type="text"
                         value={nameFilter}
                         onChange={(e) => setNameFilter(e.target.value)}
-                        placeholder="Ej. Samsung, LG, BRAVIA, Galaxy, Pixel, Redmi..."
+                        placeholder={dict.pair.bleNamePlaceholder}
                         className="w-full pl-9 pr-3 py-2 text-sm bg-[#0e1219] text-slate-100 border border-white/[0.1] rounded-lg placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
                     </div>
@@ -444,7 +449,7 @@ export function BluetoothPairModal({
                           className="mt-0.5 rounded border-slate-700 bg-[#0e1219] text-blue-600 focus:ring-blue-500"
                         />
                         <span>
-                          Buscar sin filtro de marca (veré la lista del navegador y elegiré únicamente mi equipo propio)
+                          {dict.pair.unfilteredCheck}
                         </span>
                       </label>
                     )}
@@ -454,32 +459,30 @@ export function BluetoothPairModal({
                 <>
                   <div>
                     <h3 className="font-display text-sm font-semibold text-white">
-                      Alternativa por Bluetooth Clásico (Puerto Serial SPP / COM)
+                      {dict.pair.sppTitle}
                     </h3>
                     <p className="text-xs text-slate-400 mt-1 leading-relaxed text-justify">
-                      Si ya emparejaste tu celular o equipo en los <span className="text-slate-200">Ajustes de Bluetooth</span>{' '}
-                      de tu sistema (Windows/Mac/Linux) y expone un puerto serie Bluetooth (SPP / RFCOMM), Chrome/Edge
-                      puede conectarse directamente al puerto COM que tú elijas.
+                      {dict.pair.sppBody}
                     </p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label htmlFor="spp-device-name" className="block text-xs font-medium text-slate-300 mb-1">
-                        Nombre para identificarlo
+                        {dict.pair.sppNameLabel}
                       </label>
                       <input
                         id="spp-device-name"
                         type="text"
                         value={sppDeviceName}
                         onChange={(e) => setSppDeviceName(e.target.value)}
-                        placeholder="Ej. Mi Celular Galaxy SPP"
+                        placeholder={dict.pair.sppNamePlaceholder}
                         className="w-full px-3 py-2 text-sm bg-[#0e1219] text-slate-100 border border-white/[0.1] rounded-lg placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
                     </div>
                     <div>
                       <label htmlFor="spp-baud" className="block text-xs font-medium text-slate-300 mb-1">
-                        Velocidad serial (Baud rate)
+                        {dict.pair.sppBaudLabel}
                       </label>
                       <select
                         id="spp-baud"
@@ -487,8 +490,8 @@ export function BluetoothPairModal({
                         onChange={(e) => setSppBaudRate(Number(e.target.value))}
                         className="w-full px-3 py-2 text-sm bg-[#0e1219] text-slate-100 border border-white/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                       >
-                        <option value={9600}>9600 bps (Estándar SPP)</option>
-                        <option value={115200}>115200 bps (Alta velocidad)</option>
+                        <option value={9600}>{dict.pair.sppBaud9600}</option>
+                        <option value={115200}>{dict.pair.sppBaud115200}</option>
                       </select>
                     </div>
                   </div>
@@ -497,7 +500,7 @@ export function BluetoothPairModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
-                  <p className="text-xs font-medium text-slate-300 mb-1.5">Tipo de equipo</p>
+                  <p className="text-xs font-medium text-slate-300 mb-1.5">{dict.pair.deviceTypeLabel}</p>
                   <div className="grid grid-cols-3 gap-1.5">
                     <button
                       type="button"
@@ -508,7 +511,7 @@ export function BluetoothPairModal({
                           : 'bg-[#0e1219] text-slate-300 border-white/[0.1]'
                       }`}
                     >
-                      Smart TV
+                      {dict.pair.kindTv}
                     </button>
                     <button
                       type="button"
@@ -519,7 +522,7 @@ export function BluetoothPairModal({
                           : 'bg-[#0e1219] text-slate-300 border-white/[0.1]'
                       }`}
                     >
-                      Celular
+                      {dict.pair.kindPhone}
                     </button>
                     <button
                       type="button"
@@ -530,7 +533,7 @@ export function BluetoothPairModal({
                           : 'bg-[#0e1219] text-slate-300 border-white/[0.1]'
                       }`}
                     >
-                      Otro
+                      {dict.pair.kindOther}
                     </button>
                   </div>
                 </div>
@@ -543,7 +546,7 @@ export function BluetoothPairModal({
                       onChange={(e) => setScanHasAI(e.target.checked)}
                       className="rounded border-slate-700 bg-[#0e1219] text-blue-600 focus:ring-blue-500"
                     />
-                    <span>Este equipo tiene IA propia instalada</span>
+                    <span>{dict.pair.hasAiCheck}</span>
                   </label>
                 </div>
               </div>
@@ -552,15 +555,12 @@ export function BluetoothPairModal({
                 <div className="flex items-start gap-2.5">
                   <Info className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
                   <p className="text-slate-400 leading-relaxed text-justify">
-                    La conexión <span className="text-slate-200">Bluetooth BLE</span> funciona sin Internet con televisores,
-                    accesorios BLE o con otro celular Android usando un servidor GATT en el otro teléfono:
+                    {dict.pair.bleTipIntro}
                   </p>
                 </div>
                 <div className="pl-6 space-y-2">
                   <p className="text-[11px] text-slate-400 leading-relaxed text-justify">
-                    En el otro celular: abre <span className="text-slate-200 font-medium">nRF Connect</span> → activa{' '}
-                    <span className="text-slate-200">Configure GATT Server</span> y <span className="text-slate-200">Advertiser</span>{' '}
-                    → luego búscalo aquí por Bluetooth BLE sin usar datos ni Wi-Fi.
+                    {dict.pair.bleTipSteps}
                   </p>
                   <div className="flex flex-wrap items-center gap-2">
                     <a
@@ -570,7 +570,7 @@ export function BluetoothPairModal({
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-200 bg-emerald-950/50 hover:bg-emerald-950/80 border border-emerald-800/70 rounded-md transition-colors duration-150"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
-                      <span>Descargar nRF Connect (Google Play)</span>
+                      <span>{dict.pair.downloadNrf}</span>
                     </a>
                     <button
                       type="button"
@@ -578,7 +578,7 @@ export function BluetoothPairModal({
                       className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-blue-300 hover:text-blue-200 bg-[#090c11] border border-white/[0.08] rounded-md cursor-pointer"
                     >
                       <Globe className="w-3.5 h-3.5" />
-                      <span>O conectar Vía Internet</span>
+                      <span>{dict.pair.orConnectNet}</span>
                     </button>
                   </div>
                 </div>
@@ -586,15 +586,13 @@ export function BluetoothPairModal({
 
               {btSubMode === 'ble' && !webBleAvailable && (
                 <p className="text-xs text-amber-200 bg-amber-950/50 border border-amber-800/70 rounded-md px-3 py-2">
-                  Tu navegador o ventana actual restringe <span className="font-mono">navigator.bluetooth</span>. Usa
-                  Chrome/Edge en pestaña directa, Puerto SPP o la conexión vía Internet.
+                  {dict.pair.noWebBle}
                 </p>
               )}
 
               {btSubMode === 'classic_spp' && !webSerialAvailable && (
                 <p className="text-xs text-amber-200 bg-amber-950/50 border border-amber-800/70 rounded-md px-3 py-2">
-                  Tu navegador actual no expone <span className="font-mono">navigator.serial</span> (disponible en Chrome
-                  y Edge de escritorio en pestaña directa).
+                  {dict.pair.noWebSerial}
                 </p>
               )}
 
@@ -609,7 +607,7 @@ export function BluetoothPairModal({
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-100 bg-emerald-800 hover:bg-emerald-700 rounded-md transition-colors"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
-                      <span>Abrir nRF Connect en Play Store</span>
+                      <span>{dict.pair.openNrfPlay}</span>
                     </a>
                     <button
                       type="button"
@@ -623,7 +621,7 @@ export function BluetoothPairModal({
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-500 rounded-md cursor-pointer"
                     >
                       <Globe className="w-3.5 h-3.5" />
-                      <span>Conectar Vía Internet ahora</span>
+                      <span>{dict.pair.connectNetNow}</span>
                     </button>
                   </div>
                 </div>
@@ -639,10 +637,10 @@ export function BluetoothPairModal({
                   <Bluetooth className="w-4 h-4" />
                   <span>
                     {isScanning
-                      ? 'Abriendo selector Bluetooth...'
+                      ? dict.pair.openingSelector
                       : nameFilter.trim()
-                        ? `Buscar "${nameFilter.trim()}" por Bluetooth BLE`
-                        : 'Abrir selector Bluetooth BLE'}
+                        ? fmt(dict.pair.searchPrefixBtn, { prefix: nameFilter.trim() })
+                        : dict.pair.openBleSelector}
                   </span>
                 </button>
               ) : (
@@ -654,7 +652,7 @@ export function BluetoothPairModal({
                 >
                   <Bluetooth className="w-4 h-4" />
                   <span>
-                    {isScanning ? 'Abriendo puertos Bluetooth SPP...' : 'Seleccionar puerto Bluetooth Clásico (SPP/COM)'}
+                    {isScanning ? dict.pair.openingSpp : dict.pair.selectSppPort}
                   </span>
                 </button>
               )}
@@ -667,11 +665,10 @@ export function BluetoothPairModal({
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <h3 className="font-display text-sm font-semibold text-white">
-                      Conectar tu propio celular o Smart TV vía Internet
+                      {dict.pair.netTitle}
                     </h3>
                     <p className="text-xs text-slate-400 mt-1 leading-relaxed text-justify">
-                      Genera un código QR o de enlace privado por única vez. Al confirmarlo, ambos equipos quedan guardados en
-                      memoria para reconectarse solos la próxima vez sin pedir nuevo código.
+                      {dict.pair.netBody}
                     </p>
                   </div>
                   <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
@@ -690,13 +687,13 @@ export function BluetoothPairModal({
                     disabled={creatingRoom}
                     className="w-full py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors duration-150 cursor-pointer"
                   >
-                    {creatingRoom ? 'Generando código privado...' : 'Generar código privado de enlace'}
+                    {creatingRoom ? dict.pair.generatingCode : dict.pair.generateCodeBtn}
                   </button>
                 ) : (
                   <div className="space-y-4">
                     <div className="bg-[#0e1219] border border-white/[0.08] rounded-lg p-4 space-y-3">
                       <p className="text-xs text-slate-300 font-medium">
-                        1. Apunta la cámara de tu otro celular al código QR o abre este enlace en su navegador:
+                        {dict.pair.qrStep}
                       </p>
 
                       <div className="flex flex-col sm:flex-row items-center gap-4">
@@ -704,7 +701,7 @@ export function BluetoothPairModal({
                           <div className="bg-white p-2 rounded-lg shrink-0">
                             <img
                               src={qrDataUrl}
-                              alt={`Código QR para enlazar sala ${roomCode}`}
+                              alt={fmt(dict.pair.qrAlt, { code: roomCode })}
                               className="w-32 h-32 block"
                             />
                           </div>
@@ -726,7 +723,7 @@ export function BluetoothPairModal({
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-100 bg-white/[0.07] hover:bg-white/[0.12] rounded-md cursor-pointer"
                             >
                               {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                              <span>{copied ? 'Enlace copiado' : 'Copiar enlace'}</span>
+                              <span>{copied ? dict.pair.linkCopied : dict.pair.copyLink}</span>
                             </button>
 
                             {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
@@ -735,8 +732,8 @@ export function BluetoothPairModal({
                                 onClick={() => {
                                   void navigator
                                     .share({
-                                      title: 'Enlazar dispositivo en NexoBLE',
-                                      text: `Abre este enlace en tu otro celular o TV (código ${roomCode}):`,
+                                      title: dict.pair.shareTitle,
+                                      text: fmt(dict.pair.shareText, { code: roomCode }),
                                       url: shareUrl,
                                     })
                                     .catch(() => undefined);
@@ -744,13 +741,13 @@ export function BluetoothPairModal({
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-500 rounded-md cursor-pointer"
                               >
                                 <Share2 className="w-3.5 h-3.5" />
-                                <span>Compartir</span>
+                                <span>{dict.pair.shareBtn}</span>
                               </button>
                             )}
                           </div>
 
                           <p className="text-xs text-slate-400">
-                            Código privado de sala:{' '}
+                            {dict.pair.roomCodeLabel}{' '}
                             <span className="font-mono font-bold text-white tracking-wider">{roomCode}</span>
                           </p>
                         </div>
@@ -761,11 +758,17 @@ export function BluetoothPairModal({
                       <div className="bg-emerald-950/35 border border-emerald-800/70 rounded-lg p-4 space-y-3">
                         <div>
                           <p className="text-xs font-semibold text-emerald-300">
-                            Equipo conectado a tu sala {roomCode}: {remoteConnectedInfo.deviceName}
+                            {fmt(dict.pair.roomConnected, {
+                              code: roomCode,
+                              name: remoteConnectedInfo.deviceName,
+                            })}
                           </p>
                           <p className="text-xs text-slate-300 mt-1">
-                            Marca / modelo: <span className="font-medium text-white">{remoteConnectedInfo.brandModel}</span> ·{' '}
-                            {remoteConnectedInfo.hasInstalledAI ? `Con ${remoteConnectedInfo.aiName}` : 'Sin IA propia'}
+                            {dict.pair.brandModelLabel}{' '}
+                            <span className="font-medium text-white">{remoteConnectedInfo.brandModel}</span> ·{' '}
+                            {remoteConnectedInfo.hasInstalledAI
+                              ? fmt(dict.pair.withAi, { aiName: remoteConnectedInfo.aiName })
+                              : dict.pair.noAi}
                           </p>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -774,20 +777,20 @@ export function BluetoothPairModal({
                             onClick={() => void handleAttachInternetDevice()}
                             className="w-full py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg cursor-pointer"
                           >
-                            Confirmar que es mío y agregar
+                            {dict.pair.confirmMine}
                           </button>
                           <button
                             type="button"
                             onClick={() => void handleRejectInternetDevice()}
                             className="w-full py-2 text-xs font-medium text-rose-200 bg-rose-950/60 hover:bg-rose-900/60 border border-rose-800 rounded-lg cursor-pointer"
                           >
-                            No es mío · Rechazar y cerrar
+                            {dict.pair.rejectNotMine}
                           </button>
                         </div>
                       </div>
                     ) : (
                       <p className="text-xs text-slate-400">
-                        Esperando que abras el enlace desde tu propio celular o Smart TV en la sala {roomCode}...
+                        {fmt(dict.pair.waitingDevice, { code: roomCode })}
                       </p>
                     )}
                   </div>
@@ -796,7 +799,7 @@ export function BluetoothPairModal({
 
               <div className="bg-[#090c11] border border-white/[0.08] rounded-lg p-4 space-y-3">
                 <p className="text-xs font-medium text-slate-300">
-                  ¿Estás abriendo la app desde el dispositivo que quieres controlar?
+                  {dict.pair.receiverQuestion}
                 </p>
                 {rememberedRemote && (
                   <button
@@ -807,7 +810,10 @@ export function BluetoothPairModal({
                     }}
                     className="w-full py-2 px-3 text-xs font-medium text-emerald-200 bg-emerald-950/50 hover:bg-emerald-950/80 border border-emerald-800/70 rounded-lg transition-colors duration-150 cursor-pointer"
                   >
-                    Reconectar automático como {rememberedRemote.deviceName} (Sala {rememberedRemote.code})
+                    {fmt(dict.pair.reconnectAs, {
+                      name: rememberedRemote.deviceName,
+                      code: rememberedRemote.code,
+                    })}
                   </button>
                 )}
                 <div className="flex items-center gap-2">
@@ -815,7 +821,7 @@ export function BluetoothPairModal({
                     type="text"
                     value={joinCodeInput}
                     onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
-                    placeholder="Pega el código de 8 letras de tu otro equipo"
+                    placeholder={dict.pair.joinCodePlaceholder}
                     className="flex-1 px-3 py-2 text-xs font-mono uppercase bg-[#0e1219] text-slate-100 border border-white/[0.1] rounded-lg"
                   />
                   <button
@@ -829,7 +835,7 @@ export function BluetoothPairModal({
                     }}
                     className="px-3.5 py-2 text-xs font-medium text-slate-100 bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.09] rounded-lg whitespace-nowrap disabled:opacity-50 cursor-pointer"
                   >
-                    Modo receptor
+                    {dict.pair.receiverBtn}
                   </button>
                 </div>
               </div>
@@ -838,7 +844,7 @@ export function BluetoothPairModal({
 
           <div className="flex items-center gap-2 text-xs text-slate-400">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-            <span>NexoBLE nunca modifica ni se conecta a dispositivos que tú no hayas autorizado expresamente.</span>
+            <span>{dict.pair.privacyNote}</span>
           </div>
         </div>
       </div>

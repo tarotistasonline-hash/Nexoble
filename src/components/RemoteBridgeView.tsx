@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Bot, Globe, Laptop, Power, ShieldCheck, Smartphone, Tv, Volume2, Wifi } from 'lucide-react';
 import { detectBrowserDeviceIdentity } from '../services/webBluetooth';
 import { DeviceState } from '../types/bluetooth';
+import { LanguageSelector, useI18n } from '../i18n/I18nContext';
 
 interface RemoteBridgeViewProps {
   initialCode: string;
@@ -50,6 +51,7 @@ function loadRememberedSession(): RememberedRemoteSession | null {
 }
 
 export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridgeViewProps) {
+  const { dict, fmt } = useI18n();
   const initialUpper = initialCode.trim().toUpperCase();
   const [remembered] = useState<RememberedRemoteSession | null>(() => loadRememberedSession());
   const matchesRemembered = Boolean(remembered && (!initialUpper || remembered.code === initialUpper));
@@ -57,14 +59,14 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
   const [code, setCode] = useState(initialUpper || remembered?.code || '');
   const [deviceName, setDeviceName] = useState(matchesRemembered && remembered ? remembered.deviceName : '');
   const [brandModel, setBrandModel] = useState(
-    matchesRemembered && remembered ? remembered.brandModel : 'Detectando marca y modelo...'
+    matchesRemembered && remembered ? remembered.brandModel : dict.remote.brandDetecting
   );
   const [kind, setKind] = useState<'phone' | 'tv'>(matchesRemembered && remembered ? remembered.kind : 'phone');
   const [hasInstalledAI, setHasInstalledAI] = useState(
     matchesRemembered && remembered ? remembered.hasInstalledAI : true
   );
   const [aiName, setAiName] = useState(
-    matchesRemembered && remembered ? remembered.aiName : 'Asistente Remoto IA'
+    matchesRemembered && remembered ? remembered.aiName : dict.common.remoteAiDefault
   );
   const [joined, setJoined] = useState(false);
   const [joining, setJoining] = useState(false);
@@ -123,9 +125,9 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
     setJoining(true);
     setErrorMsg(null);
     try {
-      const resolvedName = params.name.trim() || (params.targetKind === 'tv' ? 'Mi Smart TV' : 'Mi Celular');
-      const resolvedBrand = params.brand.trim() || 'Dispositivo Web';
-      const resolvedAiName = params.targetAiName.trim() || 'Asistente Remoto IA';
+      const resolvedName = params.name.trim() || (params.targetKind === 'tv' ? dict.common.myTv : dict.common.myPhone);
+      const resolvedBrand = params.brand.trim() || dict.common.webDevice;
+      const resolvedAiName = params.targetAiName.trim() || dict.common.remoteAiDefault;
       const res = await fetch('/api/bridge/join', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -146,7 +148,7 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
         return;
       }
       if (!res.ok || !data) {
-        throw new Error(data?.error || 'No se pudo conectar al puente por internet.');
+        throw new Error(data?.error || dict.remote.connError);
       }
       if (data.room?.state) {
         stateRef.current = data.room.state;
@@ -186,7 +188,7 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
       const friendlyMsg =
         rawMsg && !rawMsg.toLowerCase().includes('failed to fetch')
           ? rawMsg
-          : 'No se pudo comunicar con el servidor de NexoBLE. Verifica tu conexión a Internet e inténtalo de nuevo.';
+          : dict.remote.serverError;
       setErrorMsg(friendlyMsg);
     } finally {
       setJoining(false);
@@ -275,7 +277,7 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
           setJoined(false);
           setRemoteToken(null);
           setApprovedByHost(false);
-          setErrorMsg('El enlace guardado fue revocado desde el controlador principal.');
+          setErrorMsg(dict.remote.revokedError);
           return;
         }
         if (!res.ok) return;
@@ -328,16 +330,19 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
       <header className="bg-[#0c0f16]/90 backdrop-blur-md border-b border-white/[0.08] px-6 py-3.5 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <span className="font-display text-lg font-bold tracking-tight text-white">NexoBLE</span>
-          <span className="text-xs text-slate-400">· Receptor privado por Internet</span>
+          <span className="text-xs text-slate-400">{dict.remote.subtitle}</span>
         </div>
-        <button
-          type="button"
-          onClick={onExitRemoteMode}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-200 bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.08] rounded-lg transition-colors duration-150 cursor-pointer"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Volver al controlador</span>
-        </button>
+        <div className="flex items-center gap-2.5">
+          <LanguageSelector compact />
+          <button
+            type="button"
+            onClick={onExitRemoteMode}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-200 bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.08] rounded-lg transition-colors duration-150 cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>{dict.remote.backToHost}</span>
+          </button>
+        </div>
       </header>
 
       <main className="flex-1 max-w-3xl w-full mx-auto p-6 space-y-6">
@@ -348,10 +353,9 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
                 <Globe className="w-5 h-5" />
               </div>
               <div>
-                <h1 className="font-display text-xl font-semibold text-white">Vincular este dispositivo por Internet</h1>
+                <h1 className="font-display text-xl font-semibold text-white">{dict.remote.title}</h1>
                 <p className="text-xs text-slate-400 mt-1 leading-relaxed text-justify">
-                  Usa esta vista en tu otro celular o en el navegador de tu Smart TV. Solo se conecta a tu código de sala
-                  privado y muestra su marca y modelo para confirmar que es tu equipo.
+                  {dict.remote.intro}
                 </p>
               </div>
             </div>
@@ -359,15 +363,14 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
             {waitingForHost && (
               <div className="text-xs text-blue-200 bg-blue-950/40 border border-blue-800/70 rounded-lg px-3 py-2.5 flex items-center justify-between gap-2">
                 <span>
-                  Vínculo recordado (Sala <span className="font-mono font-semibold">{code}</span>). Esperando a que
-                  NexoBLE esté abierto en tu controlador principal para reconectar automáticamente...
+                  {fmt(dict.remote.waitingNotice, { code })}
                 </span>
                 <button
                   type="button"
                   onClick={handleForgetLink}
                   className="underline text-blue-300 hover:text-white shrink-0 cursor-pointer"
                 >
-                  Cambiar código
+                  {dict.remote.changeCode}
                 </button>
               </div>
             )}
@@ -380,24 +383,24 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Código privado de enlace</label>
+                <label className="block text-xs font-medium text-slate-300 mb-1">{dict.remote.codeLabel}</label>
                 <input
                   type="text"
                   value={code}
                   onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  placeholder="Ej. NX4820"
+                  placeholder={dict.remote.codePlaceholder}
                   required
                   className="w-full px-3 py-2 text-sm font-mono uppercase bg-[#090c11] text-slate-100 border border-white/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Nombre de este equipo</label>
+                <label className="block text-xs font-medium text-slate-300 mb-1">{dict.remote.nameLabel}</label>
                 <input
                   type="text"
                   value={deviceName}
                   onChange={(e) => setDeviceName(e.target.value)}
-                  placeholder="Ej. Galaxy S24 de Juan o TV Salón"
+                  placeholder={dict.remote.namePlaceholder}
                   className="w-full px-3 py-2 text-sm bg-[#090c11] text-slate-100 border border-white/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -405,13 +408,13 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
 
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                Marca y modelo detectados (verificación para no confundir equipos)
+                {dict.remote.brandLabel}
               </label>
               <input
                 type="text"
                 value={brandModel}
                 onChange={(e) => setBrandModel(e.target.value)}
-                placeholder="Ej. Samsung Galaxy, iPhone, Xiaomi, LG Smart TV..."
+                placeholder={dict.remote.brandPlaceholder}
                 className="w-full px-3 py-2 text-sm bg-[#090c11] text-slate-100 border border-white/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
               <div className="flex flex-wrap gap-1.5 mt-2">
@@ -421,7 +424,7 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
                     type="button"
                     onClick={() => {
                       setBrandModel(brand);
-                      if (!deviceName || deviceName.startsWith('Mi ')) {
+                      if (!deviceName || deviceName === dict.common.myPhone || deviceName === dict.common.myTv) {
                         setDeviceName(brand);
                       }
                       if (brand.includes('TV')) setKind('tv');
@@ -434,19 +437,21 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
                 ))}
               </div>
               <p className="text-[11px] text-slate-500 mt-1">
-                Si Android oculta el modelo por privacidad, toca tu marca o escríbelo para reconocerlo al instante en tu otro celular.
+                {dict.remote.brandHint}
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
               <div>
-                <p className="text-xs font-medium text-slate-300 mb-1.5">Tipo de dispositivo</p>
+                <p className="text-xs font-medium text-slate-300 mb-1.5">{dict.remote.kindLabel}</p>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => {
                       setKind('phone');
-                      if (deviceName === 'Mi Smart TV') setDeviceName('Mi Celular');
+                      if (deviceName === dict.common.myTv || deviceName === 'Mi Smart TV') {
+                        setDeviceName(dict.common.myPhone);
+                      }
                     }}
                     className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border cursor-pointer ${
                       kind === 'phone'
@@ -455,13 +460,15 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
                     }`}
                   >
                     <Smartphone className="w-3.5 h-3.5" />
-                    <span>Celular</span>
+                    <span>{dict.remote.kindPhone}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => {
                       setKind('tv');
-                      if (deviceName === 'Mi Celular') setDeviceName('Mi Smart TV');
+                      if (deviceName === dict.common.myPhone || deviceName === 'Mi Celular') {
+                        setDeviceName(dict.common.myTv);
+                      }
                     }}
                     className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border cursor-pointer ${
                       kind === 'tv'
@@ -470,7 +477,7 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
                     }`}
                   >
                     <Tv className="w-3.5 h-3.5" />
-                    <span>Smart TV</span>
+                    <span>{dict.remote.kindTv}</span>
                   </button>
                 </div>
               </div>
@@ -483,14 +490,14 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
                     onChange={(e) => setHasInstalledAI(e.target.checked)}
                     className="rounded border-slate-700 bg-[#090c11] text-blue-600 focus:ring-blue-500"
                   />
-                  <span>Tiene inteligencia artificial instalada</span>
+                  <span>{dict.remote.hasAiCheck}</span>
                 </label>
                 {hasInstalledAI && (
                   <input
                     type="text"
                     value={aiName}
                     onChange={(e) => setAiName(e.target.value)}
-                    placeholder="Nombre de la IA local"
+                    placeholder={dict.remote.aiNamePlaceholder}
                     className="w-full px-3 py-1.5 text-xs bg-[#090c11] text-slate-100 border border-white/[0.1] rounded-lg"
                   />
                 )}
@@ -500,8 +507,7 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
             <div className="bg-[#090c11] border border-white/[0.08] rounded-lg p-3 flex items-start gap-2.5 text-xs text-slate-400">
               <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
               <span>
-                Conexión exclusiva con tu sala privada <span className="font-mono text-slate-200">{code || '---'}</span>.
-                Ningún otro usuario o celular vecino puede recibir comandos sin este código.
+                {fmt(dict.remote.privateRoomNote, { code: code || '---' })}
               </span>
             </div>
 
@@ -510,7 +516,7 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
               disabled={joining || !code.trim()}
               className="w-full py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors duration-150 disabled:opacity-50 cursor-pointer"
             >
-              {joining ? 'Conectando...' : 'Confirmar identidad y conectar ahora'}
+              {joining ? dict.remote.connecting : dict.remote.confirmConnect}
             </button>
           </form>
         ) : (
@@ -521,19 +527,21 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
                   <div className="flex flex-wrap items-center gap-2 text-xs text-emerald-400 font-medium">
                     <Wifi className="w-3.5 h-3.5" />
                     <span>
-                      {approvedByHost ? `Enlazado por Internet · Sala ${code}` : `En espera de aprobación · Sala ${code}`}
+                      {approvedByHost
+                        ? fmt(dict.remote.linkedRoom, { code })
+                        : fmt(dict.remote.waitingApproval, { code })}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="text-slate-300">{brandModel}</span>
                     <span aria-hidden="true">·</span>
                     <span className="text-slate-300">
-                      {hasInstalledAI ? aiName : 'Sin IA activa'}
+                      {hasInstalledAI ? aiName : dict.remote.noAiActive}
                     </span>
                   </div>
                   <h1 className="font-display text-xl font-semibold text-white mt-1">{deviceName}</h1>
                   {!approvedByHost && (
                     <p className="text-xs text-amber-300 mt-1">
-                      Confirma en tu controlador principal que este equipo es tuyo antes de recibir cambios.
+                      {dict.remote.approvalWarn}
                     </p>
                   )}
                 </div>
@@ -544,13 +552,13 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
                     onClick={handleForgetLink}
                     className="px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:text-rose-300 bg-[#090c11] border border-white/[0.08] rounded-lg cursor-pointer"
                   >
-                    Olvidar vínculo
+                    {dict.remote.forgetLink}
                   </button>
                   {!hasInstalledAI && (
                     <button
                       type="button"
                       onClick={() => {
-                        const nextName = `Asistente ${deviceName}`;
+                        const nextName = `${dict.common.assistantPrefix} ${deviceName}`;
                         setHasInstalledAI(true);
                         setAiName(nextName);
                         void fetch('/api/bridge/remote-sync', {
@@ -567,7 +575,7 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-500 rounded-lg cursor-pointer"
                     >
                       <Bot className="w-3.5 h-3.5" />
-                      <span>Activar IA delegada</span>
+                      <span>{dict.remote.activateDelegated}</span>
                     </button>
                   )}
                   <Laptop className="w-6 h-6 text-slate-400" />
@@ -576,29 +584,32 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-white/[0.08]">
                 <div className="bg-[#090c11] border border-white/[0.07] rounded-lg p-3">
-                  <p className="text-[11px] text-slate-400">Energía</p>
+                  <p className="text-[11px] text-slate-400">{dict.remote.powerLabel}</p>
                   <p className="text-sm font-semibold text-white mt-1 flex items-center gap-1.5">
                     <Power className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>{state.power ? 'Encendido' : 'En espera'}</span>
+                    <span>{state.power ? dict.remote.powerOn : dict.remote.powerStandby}</span>
                   </p>
                 </div>
                 <div className="bg-[#090c11] border border-white/[0.07] rounded-lg p-3">
-                  <p className="text-[11px] text-slate-400">Volumen</p>
+                  <p className="text-[11px] text-slate-400">{dict.remote.volumeLabel}</p>
                   <p className="text-sm font-mono font-semibold text-white mt-1 flex items-center gap-1.5 tabular-nums">
                     <Volume2 className="w-3.5 h-3.5 text-blue-400" />
-                    <span>{state.mute ? 'Silencio' : `${state.volume ?? 0}%`}</span>
+                    <span>{state.mute ? dict.hardware.muteWord : `${state.volume ?? 0}%`}</span>
                   </p>
                 </div>
                 <div className="bg-[#090c11] border border-white/[0.07] rounded-lg p-3">
-                  <p className="text-[11px] text-slate-400">Brillo</p>
+                  <p className="text-[11px] text-slate-400">{dict.remote.brightnessLabel}</p>
                   <p className="text-sm font-mono font-semibold text-white mt-1 tabular-nums">
                     {state.brightness ?? 0}%
                   </p>
                 </div>
                 <div className="bg-[#090c11] border border-white/[0.07] rounded-lg p-3">
-                  <p className="text-[11px] text-slate-400">Modo / Fuente</p>
+                  <p className="text-[11px] text-slate-400">{dict.remote.modeSourceLabel}</p>
                   <p className="text-sm font-semibold text-white mt-1 truncate">
-                    {state.mode || state.source || 'Estándar'}
+                    {(state.mode && dict.hardware.modes[state.mode as keyof typeof dict.hardware.modes]) ||
+                      state.mode ||
+                      state.source ||
+                      dict.hardware.modes.Estándar}
                   </p>
                 </div>
               </div>
@@ -606,10 +617,10 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-[#0e1219] border border-white/[0.08] rounded-xl p-5 space-y-3 shadow-lg shadow-black/20">
-                <h2 className="font-display text-sm font-semibold text-white">Órdenes recibidas desde Nexo IA</h2>
+                <h2 className="font-display text-sm font-semibold text-white">{dict.remote.ordersTitle}</h2>
                 {incomingCommands.length === 0 ? (
                   <p className="text-xs text-slate-400">
-                    Esperando instrucciones del dispositivo principal...
+                    {dict.remote.ordersEmpty}
                   </p>
                 ) : (
                   <div className="space-y-2">
@@ -631,10 +642,10 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
               </div>
 
               <div className="bg-[#0e1219] border border-white/[0.08] rounded-xl p-5 space-y-3 shadow-lg shadow-black/20">
-                <h2 className="font-display text-sm font-semibold text-white">Canal de diálogo IA ↔ IA</h2>
+                <h2 className="font-display text-sm font-semibold text-white">{dict.remote.dialogueTitle}</h2>
                 {dialogueFeed.length === 0 ? (
                   <p className="text-xs text-slate-400">
-                    Cuando inicies un diálogo IA↔IA en el controlador principal, verás el intercambio aquí en vivo.
+                    {dict.remote.dialogueEmpty}
                   </p>
                 ) : (
                   <div className="space-y-2 max-h-72 overflow-y-auto">
