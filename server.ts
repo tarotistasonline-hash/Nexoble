@@ -2211,6 +2211,13 @@ function injectSeoMetadata(html: string, baseUrl: string, rawLang: unknown): str
 }
 
 async function startServer() {
+  app.get('/googlee814d7c05b3fbac6.html', (_req, res) => {
+    res
+      .type('text/html; charset=utf-8')
+      .set('Cache-Control', 'public, max-age=3600')
+      .send('google-site-verification: googlee814d7c05b3fbac6.html');
+  });
+
   app.get('/robots.txt', (req, res) => {
     const baseUrl = resolveAppBaseUrl(req);
     res
