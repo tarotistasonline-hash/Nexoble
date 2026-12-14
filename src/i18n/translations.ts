@@ -52,6 +52,8 @@ const es = {
     dialogue: 'Diálogo IA ↔ IA',
     control: 'Control IA',
     logs: 'Registro GATT',
+    clearHistory: 'Limpiar historial',
+    clearHistoryTitle: 'Limpiar todos los diálogos, mensajes y registros guardados en este navegador',
     pairDevice: 'Vincular equipo',
   },
   hero: {
@@ -111,6 +113,8 @@ const es = {
     consensusApplied: 'Se aplicaron {count} acuerdos consensuados entre ambas inteligencias.',
     delegatedAssigned: 'Se asignó "{aiName}" a {deviceName}. Ya puedes dialogar con su inteligencia.',
     deviceRestarted: 'Se reinició {name} correctamente.',
+    historyCleared: 'Historial limpiado: se borraron los diálogos, comandos y registros guardados en este navegador.',
+    historyAlreadyEmpty: 'El historial ya está limpio: tus diálogos son privados y no quedan guardados en servidores públicos.',
   },
   origins: {
     manual: 'Control manual',
@@ -260,7 +264,7 @@ const es = {
     actingOn: 'Actuará únicamente sobre los equipos conectados que autorices: {names}',
     noConnected: 'No hay ningún equipo conectado todavía',
     activeCount: '{count} activos',
-    clearHistory: 'Borrar historial',
+    clearHistory: 'Limpiar historial',
     emptyConnectedTitle: 'Detecta fallas, mejora la configuración o reinicia equipos',
     emptyDisconnectedTitle: 'Vincula primero tu celular, Smart TV, equipo de audio u otro dispositivo',
     emptyConnectedBody:
@@ -348,8 +352,8 @@ const es = {
     generatingAudio: 'Generando audio...',
     stopAudio: 'Detener audio',
     listenDialogue: 'Escuchar diálogo',
-    clearHistory: 'Borrar historial',
-    clearHistoryTitle: 'Borrar historial de diálogo con este dispositivo',
+    clearHistory: 'Limpiar historial',
+    clearHistoryTitle: 'Limpiar el historial de diálogo de este dispositivo',
     quotaUnlimited: 'Voz IA ↔ IA ilimitada · Texto ilimitado',
     quotaFree: 'Voz gratis hoy: {remaining} de {limit}',
     quotaCredits: ' · Créditos extra: {credits}',
@@ -359,6 +363,8 @@ const es = {
     emptyTitle: 'Propón cualquier tema para dialogar',
     emptyBody:
       'Escribe o habla con el micrófono sobre cualquier tema de interés general o particular —tú o la persona con la que conectaste el equipo— pide asesoría técnica o elige una sugerencia de la izquierda.',
+    localPrivacyNote:
+      'Tus diálogos solo se guardan temporalmente en este navegador (no se publican) y puedes borrarlos en cualquier momento con "Limpiar historial".',
     stopMsgAria: 'Detener audio',
     hearMsgAria: 'Escuchar mensaje',
     stopShort: 'Detener',
@@ -726,6 +732,8 @@ const en: TranslationDict = {
     dialogue: 'AI ↔ AI Dialogue',
     control: 'AI Control',
     logs: 'GATT Log',
+    clearHistory: 'Clear history',
+    clearHistoryTitle: 'Clear all dialogues, commands, and logs saved in this browser',
     pairDevice: 'Pair device',
   },
   hero: {
@@ -785,6 +793,8 @@ const en: TranslationDict = {
     consensusApplied: 'Applied {count} agreed adjustments from both intelligences.',
     delegatedAssigned: 'Assigned "{aiName}" to {deviceName}. You can now dialogue with its AI.',
     deviceRestarted: 'Restarted {name} cleanly.',
+    historyCleared: 'History cleared: all dialogues, commands, and logs stored in this browser were deleted.',
+    historyAlreadyEmpty: 'History is already clean: dialogues stay private in your browser and are never published.',
   },
   origins: {
     manual: 'Manual control',
@@ -1033,6 +1043,8 @@ const en: TranslationDict = {
     emptyTitle: 'Propose any topic to start conversing',
     emptyBody:
       'Type or speak with the microphone about any general or personal topic—from you or the friend/relative linked to this session—ask for technical advice, or pick a suggestion on the left.',
+    localPrivacyNote:
+      'Your dialogues are kept privately in this browser only (never published), and you can wipe them anytime using "Clear history".',
     stopMsgAria: 'Stop audio',
     hearMsgAria: 'Listen to message',
     stopShort: 'Stop',
@@ -1391,6 +1403,8 @@ const pt: TranslationDict = {
     dialogue: 'Diálogo IA ↔ IA',
     control: 'Controle IA',
     logs: 'Registro GATT',
+    clearHistory: 'Limpar histórico',
+    clearHistoryTitle: 'Limpar todos os diálogos, comandos e registros salvos neste navegador',
     pairDevice: 'Vincular aparelho',
   },
   hero: {
@@ -1450,6 +1464,8 @@ const pt: TranslationDict = {
     consensusApplied: 'Foram aplicados {count} acordos combinados entre ambas as inteligências.',
     delegatedAssigned: '"{aiName}" foi atribuído a {deviceName}. Agora você já pode dialogar com essa IA.',
     deviceRestarted: '{name} foi reiniciado corretamente.',
+    historyCleared: 'Histórico limpo: todos os diálogos, comandos e registros salvos neste navegador foram apagados.',
+    historyAlreadyEmpty: 'O histórico já está limpo: seus diálogos ficam privados apenas no navegador e nunca são publicados.',
   },
   origins: {
     manual: 'Controle manual',
@@ -1698,6 +1714,8 @@ const pt: TranslationDict = {
     emptyTitle: 'Proponha qualquer tema para conversar',
     emptyBody:
       'Escreva ou fale pelo microfone sobre qualquer tema de interesse geral ou particular —você ou o amigo/familiar conectado— peça consultoria técnica ou escolha uma sugestão à esquerda.',
+    localPrivacyNote:
+      'Seus diálogos permanecem privados apenas neste navegador (nunca são publicados) e você pode apagá-los a qualquer momento em "Limpar histórico".',
     stopMsgAria: 'Parar áudio',
     hearMsgAria: 'Ouvir mensagem',
     stopShort: 'Parar',
@@ -2060,6 +2078,8 @@ const fr: TranslationDict = {
     dialogue: 'Dialogue IA ↔ IA',
     control: 'Contrôle IA',
     logs: 'Registre GATT',
+    clearHistory: 'Effacer l’historique',
+    clearHistoryTitle: 'Effacer tous les dialogues, commandes et journaux enregistrés dans ce navigateur',
     pairDevice: 'Associer un appareil',
   },
   hero: {
@@ -2119,6 +2139,8 @@ const fr: TranslationDict = {
     consensusApplied: '{count} accords approuvés entre les deux intelligences ont été appliqués.',
     delegatedAssigned: '« {aiName} » a été assigné à {deviceName}. Vous pouvez maintenant dialoguer avec son IA.',
     deviceRestarted: '{name} a été redémarré correctement.',
+    historyCleared: 'Historique effacé : les dialogues, commandes et journaux de ce navigateur ont été supprimés.',
+    historyAlreadyEmpty: 'L’historique est déjà vide : vos dialogues restent privés dans ce navigateur et ne sont jamais publiés.',
   },
   origins: {
     manual: 'Contrôle manuel',
@@ -2367,6 +2389,8 @@ const fr: TranslationDict = {
     emptyTitle: 'Proposez tout sujet pour dialoguer',
     emptyBody:
       'Écrivez ou parlez au micro sur un sujet général ou particulier —vous ou l’ami/proche connecté— demandez un conseil technique ou choisissez une suggestion à gauche.',
+    localPrivacyNote:
+      'Vos dialogues restent privés uniquement dans ce navigateur (jamais publiés) et peuvent être supprimés à tout moment via « Effacer l’historique ».',
     stopMsgAria: 'Arrêter l’audio',
     hearMsgAria: 'Écouter le message',
     stopShort: 'Arrêter',
@@ -2729,6 +2753,8 @@ const zh: TranslationDict = {
     dialogue: 'AI ↔ AI 对话',
     control: 'AI 控制',
     logs: 'GATT 日志',
+    clearHistory: '清空历史记录',
+    clearHistoryTitle: '清空保存在当前浏览器中的所有对话、指令与日志',
     pairDevice: '配对设备',
   },
   hero: {
@@ -2784,6 +2810,8 @@ const zh: TranslationDict = {
     consensusApplied: '已应用双方智能体达成的 {count} 项协同调节。',
     delegatedAssigned: '已将“{aiName}”分配给 {deviceName}，现在可以与其对话。',
     deviceRestarted: '已顺利重启 {name}。',
+    historyCleared: '已清空历史记录：当前浏览器中的所有对话、指令与日志均已删除。',
+    historyAlreadyEmpty: '当前历史记录已为空：对话仅保留在本地浏览器中，不会公开保存。',
   },
   origins: {
     manual: '手动控制',
@@ -3026,6 +3054,7 @@ const zh: TranslationDict = {
     seePlans: '查看套餐',
     emptyTitle: '提出任意话题即可开始对话',
     emptyBody: '使用文字或麦克风由您或连线的亲友输入任意通用/个人话题、咨询设备建议，或点击左侧推荐话题聆听双 AI 对话。',
+    localPrivacyNote: '您的对话仅私密暂存于当前浏览器（绝不会公开），可随时点击“清空历史记录”一键清除。',
     stopMsgAria: '停止播放',
     hearMsgAria: '朗读此消息',
     stopShort: '停止',

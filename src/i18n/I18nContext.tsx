@@ -1,4 +1,5 @@
 import { ReactNode, createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { Globe } from 'lucide-react';
 import {
   AppLanguage,
   LANGUAGE_OPTIONS,
@@ -159,8 +160,33 @@ export function useI18n() {
   return useContext(I18nContext);
 }
 
-export function LanguageSelector({ compact = false }: { compact?: boolean }) {
+export function LanguageSelector({
+  compact = false,
+  showIcon = false,
+}: {
+  compact?: boolean;
+  showIcon?: boolean;
+}) {
   const { lang, setLang, dict } = useI18n();
+  if (showIcon) {
+    return (
+      <div className="inline-flex items-center gap-1.5 bg-[#0e1219] text-slate-200 border border-white/[0.12] rounded-lg px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-blue-500 shrink-0">
+        <Globe className="w-3.5 h-3.5 text-blue-400 shrink-0" aria-hidden="true" />
+        <select
+          value={lang}
+          onChange={(e) => setLang(e.target.value as AppLanguage)}
+          aria-label={dict.footer.languageAria}
+          className="bg-[#0e1219] text-slate-100 text-xs font-medium focus:outline-none cursor-pointer pr-0.5"
+        >
+          {LANGUAGE_OPTIONS.map((opt) => (
+            <option key={opt.code} value={opt.code} className="bg-[#0e1219] text-slate-100">
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    );
+  }
   return (
     <select
       value={lang}

@@ -560,10 +560,13 @@ export function AIDialoguePanel({
 
             <div className="flex-1 overflow-y-auto p-6 space-y-4">
               {!session || session.turns.length === 0 ? (
-                <div className="py-8 text-left space-y-2">
+                <div className="py-8 text-left space-y-2.5">
                   <p className="font-display text-base font-medium text-white">{dict.dialogue.emptyTitle}</p>
                   <p className="text-xs text-slate-400 leading-relaxed text-justify">
                     {dict.dialogue.emptyBody}
+                  </p>
+                  <p className="text-[11px] text-slate-500 leading-relaxed text-justify">
+                    {dict.dialogue.localPrivacyNote}
                   </p>
                 </div>
               ) : (

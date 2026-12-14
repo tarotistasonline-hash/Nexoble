@@ -1,4 +1,5 @@
 import { Component, ErrorInfo, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { Trash2 } from 'lucide-react';
 import { User, onAuthStateChanged } from 'firebase/auth';
 import { AICommandPanel } from './components/AICommandPanel';
 import { AIDialoguePanel } from './components/AIDialoguePanel';
@@ -1444,6 +1445,28 @@ function NexoBleApp() {
     );
   }
 
+  const hasAnyHistory =
+    Object.keys(dialogues).length > 0 || messages.length > 0 || logs.length > 0;
+
+  function handleClearAllHistory() {
+    const hadHistory =
+      Object.keys(dialogues).length > 0 || messages.length > 0 || logs.length > 0;
+    setDialogues({});
+    setMessages([]);
+    setLogs([]);
+    try {
+      localStorage.removeItem(STORAGE_KEYS.dialogues);
+      localStorage.removeItem(STORAGE_KEYS.messages);
+      localStorage.removeItem(STORAGE_KEYS.logs);
+    } catch {
+      // Ignorar almacenamiento bloqueado
+    }
+    setBannerNotice({
+      type: 'info',
+      text: hadHistory ? dict.banners.historyCleared : dict.banners.historyAlreadyEmpty,
+    });
+  }
+
   const navItems: { id: ActiveTab; label: string }[] = [
     { id: 'devices', label: dict.nav.devices },
     { id: 'dialogue', label: dict.nav.dialogue },
@@ -1453,8 +1476,8 @@ function NexoBleApp() {
 
   return (
     <div className="min-h-screen flex flex-col text-slate-100">
-      {/* Top Bar Contract: exactamente 3 zonas separadas por gap-8 */}
-      <header className="sticky top-0 z-30 bg-[#0c0f16]/90 backdrop-blur-md border-b border-white/[0.08] px-6 py-3.5 flex items-center justify-between gap-8">
+      {/* Top Bar: marca, navegación, idioma visible, limpiar historial y acción principal */}
+      <header className="sticky top-0 z-30 bg-[#0c0f16]/90 backdrop-blur-md border-b border-white/[0.08] px-4 sm:px-6 py-3 flex items-center justify-between gap-4 lg:gap-8">
         <a
           href="#top"
           onClick={(e) => {
@@ -1466,7 +1489,7 @@ function NexoBleApp() {
           DialogIA
         </a>
 
-        <nav className="hidden md:flex items-center gap-7" aria-label={dict.nav.mainAria}>
+        <nav className="hidden lg:flex items-center gap-6" aria-label={dict.nav.mainAria}>
           {navItems.map((item) => (
             <button
               key={item.id}
@@ -1485,19 +1508,33 @@ function NexoBleApp() {
           ))}
         </nav>
 
-        <div className="shrink-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <LanguageSelector showIcon />
+          <button
+            type="button"
+            onClick={handleClearAllHistory}
+            title={dict.nav.clearHistoryTitle}
+            className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
+              hasAnyHistory
+                ? 'text-slate-200 hover:text-rose-200 bg-[#090c11] border-white/[0.12] hover:border-rose-800/80'
+                : 'text-slate-400 hover:text-slate-200 bg-[#090c11]/70 border-white/[0.08]'
+            }`}
+          >
+            <Trash2 className="w-3.5 h-3.5 shrink-0" />
+            <span>{dict.nav.clearHistory}</span>
+          </button>
           <button
             type="button"
             onClick={() => setPairModalOpen(true)}
-            className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-500 transition-colors duration-150 shadow-sm shadow-blue-950/50 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+            className="px-3.5 sm:px-4 py-2 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-500 transition-colors duration-150 shadow-sm shadow-blue-950/50 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
           >
             {dict.nav.pairDevice}
           </button>
         </div>
       </header>
 
-      {/* Navegación compacta para pantallas pequeñas */}
-      <div className="md:hidden bg-[#0c0f16] border-b border-white/[0.08] px-4 py-2 flex items-center gap-2 overflow-x-auto">
+      {/* Navegación compacta y acceso rápido en pantallas medianas y pequeñas */}
+      <div className="lg:hidden bg-[#0c0f16] border-b border-white/[0.08] px-4 py-2 flex items-center gap-2 overflow-x-auto">
         {navItems.map((item) => (
           <button
             key={item.id}
@@ -1514,6 +1551,19 @@ function NexoBleApp() {
             {item.label}
           </button>
         ))}
+        <button
+          type="button"
+          onClick={handleClearAllHistory}
+          title={dict.nav.clearHistoryTitle}
+          className={`sm:hidden ml-auto inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer ${
+            hasAnyHistory
+              ? 'text-slate-200 hover:text-rose-200 bg-[#090c11] border-white/[0.12]'
+              : 'text-slate-400 bg-[#090c11]/70 border-white/[0.08]'
+          }`}
+        >
+          <Trash2 className="w-3.5 h-3.5 shrink-0" />
+          <span>{dict.nav.clearHistory}</span>
+        </button>
       </div>
 
       <div className="flex-1 flex flex-col lg:flex-row min-h-0">
