@@ -49,7 +49,7 @@ const SERVER_LANG_CFG: Record<
 > = {
   es: {
     promptLangName: 'natural Spanish (español claro, cercano y natural)',
-    defaultTopic: 'Coordinar preferencias, compartir ideas y optimizar la experiencia conjunta',
+    defaultTopic: 'Conversar sobre un tema de interés general o particular y explorar posibles mejoras útiles para mis equipos',
     ttsSingleLocalStyle: 'Voz clara, cálida y coordinadora en español',
     ttsSingleRemoteStyle: 'Voz expresiva, técnica y amable en español',
     ttsBatchStyle: 'Conversacional, natural y clara en español',
@@ -860,14 +860,16 @@ ${JSON.stringify(allDevices ?? [], null, 2)}
 Previous messages in this AI-to-AI session:
 ${JSON.stringify(Array.isArray(previousMessages) ? previousMessages.slice(-8) : [], null, 2)}`,
       config: {
-        systemInstruction: `Simulas y ejecutas un protocolo real de intercambio de ideas a través de ${activeTransport} entre dos inteligencias artificiales distintas (y el usuario puede intervenir libremente con nuevos temas):
-1. "Nexo IA" (la IA principal del controlador del usuario, centrada en la intención global del usuario y el confort de todo el hogar/dispositivos).
-2. "${device.aiProfile?.name || 'Remote AI'}" (la inteligencia instalada dentro de "${device.name}", con rol: "${device.aiProfile?.persona || 'Device resident assistant'}", especializada en las capacidades, sensores y contexto local de ese dispositivo).
+        systemInstruction: `Simulas y ejecutas un diálogo real a través de ${activeTransport} entre dos inteligencias artificiales distintas (y el usuario puede intervenir libremente con cualquier tema):
+1. "Nexo IA" (la IA principal del controlador del usuario, abierta a conversar sobre cualquier tema de interés general o particular del usuario y experta en coordinación y asesoramiento técnico).
+2. "${device.aiProfile?.name || 'Remote AI'}" (la inteligencia residente o IA delegada asignada a "${device.name}", con rol: "${device.aiProfile?.persona || 'Device resident assistant'}", capaz tanto de debatir ideas generales o personales con criterio propio como de asesorar y ajustar el funcionamiento de ese equipo).
 
 Instrucciones del intercambio:
-- Genera una conversación constructiva, viva, inteligente y natural de 4 turnos alternados (local_ai -> remote_ai -> local_ai -> remote_ai) donde ambas IAs respondan directamente al usuario si intervino, intercambien ideas reales, contrasten criterios y lleguen a un acuerdo práctico.
+- En principio, ambas IAs pueden dialogar libremente sobre cualquier tema de interés general o particular que proponga el usuario (ciencia, cultura, vida cotidiana, hábitos, entretenimiento, aprendizaje, planificación o preguntas personales), respondiendo directamente con profundidad, naturalidad y puntos de vista complementarios.
+- Además, si el usuario pide asesoramiento técnico, detección de fallas o cambios de configuración (en celulares, Smart TVs, equipos de audio, auriculares, tablets, relojes o PCs), o si surge una mejora práctica ligada al equipo, pueden asesorarlo e incluir cambios concretos listos para aplicar en "agreedActions" (incluyendo "restart": true si conviene reiniciar).
+- Si la conversación es puramente sobre un tema general o particular sin necesidad de tocar ajustes del equipo, deja "agreedActions": [] vacío y resume las ideas o conclusiones principales en "consensusSummary".
 - Incluye para cada turno un breve "blePacketPreview" técnico realista acorde al canal activo (Bluetooth: "GATT_NOTIFY [0xFFE1] INTENT=..."; Internet: "HTTPS_BRIDGE [ROOM_SYNC] INTENT=..."; Híbrido: "BLE+IP_SYNC [...]").
-- Si del intercambio surge un acuerdo aplicable a los dispositivos, inclúyelo en "agreedActions". Si es puramente lluvia de ideas o charla, deja "agreedActions" vacío o con ajustes sutiles si aplican.
+- Genera exactamente 4 turnos alternados (local_ai -> remote_ai -> local_ai -> remote_ai) vivos, cercanos y útiles.
 - CRITICAL LANGUAGE RULE: Every single turn "message" and "consensusSummary" and "agreedActions[].reason" MUST be written completely in ${cfg.promptLangName}.`,
         responseMimeType: 'application/json',
         responseSchema: {
@@ -2156,41 +2158,41 @@ const SEO_BY_LANG: Record<
 > = {
   es: {
     htmlLang: 'es',
-    title: 'DialogIA — Conecta Celulares, Smart TV, Equipos de Audio y más',
+    title: 'DialogIA — Diálogo IA sobre cualquier tema, Audio, TV y más',
     description:
-      'Conecta celulares, Smart TV, equipos de audio y otros dispositivos por Bluetooth o código privado para escuchar dialogar a sus IAs, mejorar la configuración, detectar fallas y reiniciarlos.',
+      'Propón cualquier tema de interés general o particular para escuchar dialogar a las IAs y, además, recibe asesoría, mejora la configuración, detecta fallas, reinicia o delega una IA a celulares, Smart TV, equipos de audio y otros dispositivos.',
     ogLocale: 'es_ES',
     imageAlt: 'DialogIA — Dos inteligencias artificiales dialogando entre dispositivos',
   },
   en: {
     htmlLang: 'en',
-    title: 'DialogIA — Connect Phones, Smart TVs, Audio Gear & Other Devices',
+    title: 'DialogIA — AI Dialogue on Any Topic, Audio, TV & More',
     description:
-      'Connect phones, Smart TVs, audio systems, and other devices via Bluetooth or private code to hear their AIs converse, improve settings, detect faults, and restart.',
+      'Propose any general or personal topic to hear AIs converse aloud—plus get advice, adjust settings, detect faults, restart, or delegate an AI to phones, Smart TVs, audio systems, and other devices.',
     ogLocale: 'en_US',
     imageAlt: 'DialogIA — Two artificial intelligences conversing across devices',
   },
   pt: {
     htmlLang: 'pt',
-    title: 'DialogIA — Conecte Celulares, Smart TVs, Sistemas de Áudio e mais',
+    title: 'DialogIA — Diálogo IA sobre qualquer tema, Áudio, TV e mais',
     description:
-      'Conecte celulares, Smart TVs, equipamentos de áudio e outros dispositivos por Bluetooth ou código privado para ouvir suas IAs dialogarem, melhorar ajustes, detectar falhas e reiniciar.',
+      'Proponha qualquer tema de interesse geral ou particular para ouvir as IAs dialogarem e, além disso, receba consultoria, ajuste configurações, detecte falhas, reinicie ou delegue uma IA para celulares, Smart TVs, áudio e outros dispositivos.',
     ogLocale: 'pt_BR',
     imageAlt: 'DialogIA — Duas inteligências artificiais dialogando entre dispositivos',
   },
   fr: {
     htmlLang: 'fr',
-    title: 'DialogIA — Connectez Mobiles, Smart TV, Audio et Autres Appareils',
+    title: 'DialogIA — Dialogue IA sur tout sujet, Audio, TV et plus',
     description:
-      'Connectez téléphones, Smart TV, systèmes audio et autres appareils par Bluetooth ou code privé pour faire dialoguer leurs IA, améliorer les réglages, détecter les pannes et redémarrer.',
+      'Proposez tout sujet d’intérêt général ou particulier pour faire dialoguer les IA, tout en obtenant conseils, réglages, détection de pannes, redémarrage ou délégation d’IA sur mobiles, Smart TV, audio et autres appareils.',
     ogLocale: 'fr_FR',
     imageAlt: 'DialogIA — Deux intelligences artificielles dialoguant entre appareils',
   },
   zh: {
     htmlLang: 'zh-CN',
-    title: 'DialogIA — 连接手机、智能电视、音响及更多智能设备',
+    title: 'DialogIA — 畅聊任意话题的 AI 对话，兼顾音响、电视等设备控制',
     description:
-      '通过蓝牙或私密配对码连接手机、智能电视、音响系统及其他设备，聆听 AI 对话、优化配置、检测运行故障并随时重启设备。',
+      '提出任意通用或个人感兴趣的话题聆听双 AI 语音对话，同时为手机、智能电视、音响及其他设备提供配置建议、参数调整、故障检测、重启与托管 AI 能力。',
     ogLocale: 'zh_CN',
     imageAlt: 'DialogIA — 双智能体跨设备实时语音对话',
   },

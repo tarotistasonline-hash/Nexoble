@@ -21,9 +21,9 @@ export function interpolate(
 const es = {
   locale: 'es-ES',
   seo: {
-    title: 'DialogIA — Conecta Celulares, Smart TV, Equipos de Audio y más',
+    title: 'DialogIA — Diálogo IA sobre cualquier tema, Audio, TV y más',
     description:
-      'Conecta celulares, Smart TV, equipos de audio y otros dispositivos por Bluetooth o código privado para escuchar dialogar a sus IAs, mejorar la configuración, detectar fallas y reiniciarlos.',
+      'Propón cualquier tema de interés general o particular para escuchar dialogar a las IAs y, además, recibe asesoría, mejora la configuración, detecta fallas, reinicia o delega una IA a celulares, Smart TV, equipos de audio y otros dispositivos.',
     ogLocale: 'es_ES',
     imageAlt: 'DialogIA — Dos inteligencias artificiales dialogando entre dispositivos',
   },
@@ -55,16 +55,16 @@ const es = {
     pairDevice: 'Vincular equipo',
   },
   hero: {
-    eyebrow: 'Diálogo entre IAs · Mejoras, detección de fallas y reinicio',
-    title: 'Conecta celulares, Smart TV, equipos de audio y otros dispositivos',
+    eyebrow: 'Diálogo IA libre · Asesoría, configuración e IA delegada',
+    title: 'Dialoga con las IAs sobre cualquier tema y conecta tus dispositivos',
     subtitle:
-      'DialogIA solo interactúa con los equipos propios que tú autorices por Bluetooth o código privado —desde celulares y Smart TV hasta equipos de audio, barras de sonido, auriculares, tablets, relojes o PCs— para escuchar dialogar a sus IAs, sugerir mejoras de configuración, detectar fallas en el funcionamiento o reiniciarlos.',
+      'En principio, las inteligencias artificiales pueden dialogar en voz alta sobre cualquier tema de interés general o particular que les propongas. Y como si fuera poco, al conectar tus propios equipos por Bluetooth o código privado —celulares, Smart TV, equipos de audio, auriculares, tablets, relojes o PCs— también te asesoran, ajustan su configuración, detectan fallas, los reinician y hasta puedes delegarle una IA propia a los que no la tengan.',
     pairCta: 'Vincular dispositivo ahora',
     receiverCta: 'Entrar en Modo Receptor',
-    dialogueEyebrow: 'Experiencia principal · Diálogo IA ↔ IA con audio',
-    dialogueTitle: 'Dos inteligencias conversando en voz alta sobre configuración y fallas',
+    dialogueEyebrow: 'Experiencia principal · Diálogo IA ↔ IA sobre cualquier tema',
+    dialogueTitle: 'Conversaciones libres, asesoría técnica e IA delegada en voz alta',
     dialogueBody:
-      'Propón cualquier tema, ajuste de configuración o revisión de fallas y deja que la IA de DialogIA dialogue en voz alta con la IA del dispositivo vinculado (celular, TV, audio u otro equipo) para proponer mejoras listas para aplicar.',
+      'Propón cualquier tema de interés general o particular para escuchar dialogar a las IAs, o pídeles que te asesoren y apliquen mejoras de configuración y detección de fallas. Si tu equipo de audio, Smart TV o accesorio no trae IA propia, puedes delegarle una desde DialogIA.',
     dialogueCta: 'Vincular para dialogar',
     logsEyebrow: 'Respaldo · Registro GATT',
     logsTitle: 'Registro GATT en vivo de cada comando, falla o reinicio',
@@ -316,7 +316,7 @@ const es = {
   dialogue: {
     title: 'Diálogo entre Inteligencias Artificiales',
     subtitle:
-      'Nexo IA se comunica vía Bluetooth o Internet con la IA del otro dispositivo para intercambiar ideas, detectar fallas y acordar mejoras.',
+      'Propón cualquier tema de interés general o particular para que Nexo IA converse con la IA del dispositivo (propia o delegada), y además obtén asesoría, cambios de configuración y detección de fallas.',
     transportBt: 'Bluetooth',
     transportNet: 'Internet',
     transportHybrid: 'Híbrido',
@@ -328,7 +328,7 @@ const es = {
       'Conecta este dispositivo desde la barra lateral para establecer el canal Bluetooth IA↔IA.',
     noAiTitle: '{name} no tiene una inteligencia artificial instalada',
     noAiBody:
-      'Muchos Smart TV, equipos de audio y otros dispositivos cerrados no permiten instalar modelos dentro de su firmware, pero puedes asignarle una IA Delegada en la nube/puente desde DialogIA para dotarlo de criterio propio e intercambiar ideas con él.',
+      'Muchos equipos de audio, Smart TVs, relojes y otros dispositivos no traen una inteligencia artificial integrada. Desde DialogIA puedes delegarle una IA propia en la nube o puente para que converse sobre cualquier tema, te asesore y gestione sus ajustes.',
     delegatedNameLabel: 'Nombre para la IA delegada de {name}',
     delegatedPlaceholder: 'Ej. Asistente {name}',
     assignDelegated: 'Asignar IA delegada',
@@ -338,10 +338,10 @@ const es = {
     sharedCapabilities: 'Funciones compartidas del dispositivo',
     suggestedTopics: 'Temas sugeridos de intercambio',
     presetTopics: [
-      'Intercambiad ideas sobre qué ambiente y película disfrutar esta noche',
-      'Negociad entre ahorro de batería del móvil y calidad de audio/imagen',
-      'Acordad cómo coordinar notificaciones y volumen sin interrupciones',
-      'Conversad libremente sobre mejoras útiles que ambos dispositivos podrían proponerme',
+      'Conversen sobre un tema de interés general: ¿cómo cambiará la tecnología nuestra vida diaria?',
+      'Debatan un tema particular: denme ideas prácticas para organizar mejor mi rutina y descanso',
+      'Asesórenme sobre mejoras de configuración y posibles fallas en este dispositivo',
+      'Equilibren rendimiento, ahorro de energía y calidad de audio o imagen según mi uso',
     ],
     autoVoice: 'Auto-voz',
     autoVoiceTitle: 'Leer automáticamente en voz alta cada nuevo intercambio',
@@ -356,9 +356,9 @@ const es = {
     quotaTextUnlimited: ' · Diálogo en texto siempre ilimitado',
     plansLink: 'Planes y Cuenta',
     seePlans: 'Ver planes',
-    emptyTitle: 'Inicia un intercambio de ideas',
+    emptyTitle: 'Propón cualquier tema para dialogar',
     emptyBody:
-      'Propón un tema abajo o elige una sugerencia de la izquierda para que ambas inteligencias artificiales conversen en voz alta.',
+      'Escribe o habla con el micrófono sobre un tema de interés general o particular, pide asesoría técnica o elige una sugerencia de la izquierda para escuchar conversar a ambas IAs.',
     stopMsgAria: 'Detener audio',
     hearMsgAria: 'Escuchar mensaje',
     stopShort: 'Detener',
@@ -366,7 +366,7 @@ const es = {
     consensusTitle: 'Acuerdo entre ambas inteligencias',
     applied: 'Aplicado',
     applyAgreed: 'Aplicar cambios acordados',
-    topicPlaceholder: 'Propón un tema para que Nexo IA converse con {aiName}...',
+    topicPlaceholder: 'Propón cualquier tema general, particular o de configuración para {aiName}...',
     dialoguing: 'Dialogando...',
     exchangeIdeas: 'Intercambiar ideas',
     audioErrQuota:
@@ -415,7 +415,7 @@ const es = {
     kindPhone: 'Celular',
     kindAudio: 'Audio',
     kindOther: 'Otro / IoT',
-    hasAiCheck: 'Este equipo tiene IA propia instalada',
+    hasAiCheck: 'Este equipo tiene IA propia instalada (si no, podrás delegarle una)',
     bleTipIntro:
       'La conexión Bluetooth BLE funciona sin Internet con televisores, equipos de audio, relojes/accesorios BLE o con otro celular Android usando un servidor GATT:',
     bleTipSteps:
@@ -497,7 +497,7 @@ const es = {
     kindLabel: 'Tipo de dispositivo',
     kindPhone: 'Celular',
     kindTv: 'Smart TV',
-    hasAiCheck: 'Tiene inteligencia artificial instalada',
+    hasAiCheck: 'Tiene IA propia instalada (si no, podrás delegarle una)',
     aiNamePlaceholder: 'Nombre de la IA local',
     privateRoomNote:
       'Conexión exclusiva con tu sala privada {code}. Ningún otro usuario o celular vecino puede recibir comandos sin este código.',
@@ -695,9 +695,9 @@ export type TranslationDict = typeof es;
 const en: TranslationDict = {
   locale: 'en-US',
   seo: {
-    title: 'DialogIA — Connect Phones, Smart TVs, Audio Gear & Other Devices',
+    title: 'DialogIA — AI Dialogue on Any Topic, Audio, TV & More',
     description:
-      'Connect phones, Smart TVs, audio systems, and other devices via Bluetooth or private code to hear their AIs converse, improve settings, detect faults, and restart.',
+      'Propose any general or personal topic to hear AIs converse aloud—plus get advice, adjust settings, detect faults, restart, or delegate an AI to phones, Smart TVs, audio systems, and other devices.',
     ogLocale: 'en_US',
     imageAlt: 'DialogIA — Two artificial intelligences conversing across devices',
   },
@@ -729,16 +729,16 @@ const en: TranslationDict = {
     pairDevice: 'Pair device',
   },
   hero: {
-    eyebrow: 'AI dialogue · Config optimization, fault detection & restart',
-    title: 'Connect phones, Smart TVs, audio systems, and other devices',
+    eyebrow: 'Free-topic AI dialogue · Advice, configuration & delegated AI',
+    title: 'Discuss any topic with AIs and connect your devices',
     subtitle:
-      'DialogIA only interacts with devices you own and authorize via Bluetooth or private code —from phones and Smart TVs to audio systems, soundbars, speakers, wearables, tablets, or PCs— so their AIs can talk aloud, suggest configuration improvements, detect operating faults, or restart them cleanly.',
+      'First and foremost, the AIs can converse aloud on any general or personal topic you propose. And on top of that, when you link your own devices via Bluetooth or private code—phones, Smart TVs, audio systems, headphones, tablets, watches, or PCs—they also advise you, apply configuration changes, detect faults, restart them, and even delegate an AI to devices that lack one.',
     pairCta: 'Pair a device now',
     receiverCta: 'Enter Receiver Mode',
-    dialogueEyebrow: 'Core experience · AI ↔ AI Voice Dialogue',
-    dialogueTitle: 'Two intelligences conversing aloud on settings and device faults',
+    dialogueEyebrow: 'Core experience · Open-topic AI ↔ AI Voice Dialogue',
+    dialogueTitle: 'Free-topic dialogue, technical advice & delegated AI aloud',
     dialogueBody:
-      'Propose any topic, setting improvement, or fault check and let DialogIA AI talk aloud with your linked device’s AI (phone, TV, audio gear, or other device) to propose ready-to-apply solutions.',
+      'Propose any general or personal topic to hear the AIs converse, or ask them for advice, configuration tweaks, and fault checks. If your audio gear, Smart TV, or accessory has no built-in AI, you can delegate one right from DialogIA.',
     dialogueCta: 'Pair to converse',
     logsEyebrow: 'Audit · GATT Log',
     logsTitle: 'Live GATT log of every command, diagnostic, and restart',
@@ -990,7 +990,7 @@ const en: TranslationDict = {
   dialogue: {
     title: 'Dialogue Between Artificial Intelligences',
     subtitle:
-      'Nexo AI communicates over Bluetooth or Internet with the other device’s AI to exchange ideas, spot faults, and agree on better settings.',
+      'Propose any general or personal topic so Nexo AI can converse with the device’s AI (built-in or delegated)—plus get advice, configuration changes, and fault detection.',
     transportBt: 'Bluetooth',
     transportNet: 'Internet',
     transportHybrid: 'Hybrid',
@@ -1002,7 +1002,7 @@ const en: TranslationDict = {
       'Connect this device from the sidebar to establish the AI↔AI communication channel.',
     noAiTitle: '{name} does not have an installed AI yet',
     noAiBody:
-      'Many Smart TVs, audio gear, and other devices cannot run local AI models in firmware, but you can assign a cloud/bridge Delegated AI in DialogIA so it can reason and converse with Nexo AI.',
+      'Many audio systems, Smart TVs, watches, and other devices do not come with a built-in AI. In DialogIA you can delegate an AI to it so it can converse on any topic, advise you, and manage its settings.',
     delegatedNameLabel: 'Name for the delegated AI of {name}',
     delegatedPlaceholder: 'e.g., {name} Assistant',
     assignDelegated: 'Assign delegated AI',
@@ -1012,10 +1012,10 @@ const en: TranslationDict = {
     sharedCapabilities: 'Shared device capabilities',
     suggestedTopics: 'Suggested discussion topics',
     presetTopics: [
-      'Exchange ideas on the best viewing setup and movie atmosphere tonight',
-      'Negotiate between mobile battery saving and TV audio/picture quality',
-      'Agree on how to coordinate notifications and volume without interruptions',
-      'Converse freely about useful improvements both devices could suggest',
+      'Discuss a general-interest topic: how will technology shape everyday life?',
+      'Brainstorm a personal topic: give me practical ideas to improve my daily routine and rest',
+      'Advise me on configuration improvements and potential faults on this device',
+      'Balance performance, battery saving, and audio or picture quality for how I use it',
     ],
     autoVoice: 'Auto-voice',
     autoVoiceTitle: 'Automatically read each new exchange aloud',
@@ -1030,9 +1030,9 @@ const en: TranslationDict = {
     quotaTextUnlimited: ' · Text dialogue always unlimited',
     plansLink: 'Plans & Account',
     seePlans: 'View plans',
-    emptyTitle: 'Start an exchange of ideas',
+    emptyTitle: 'Propose any topic to start conversing',
     emptyBody:
-      'Propose a topic below or pick a suggestion on the left so both AI assistants can converse aloud.',
+      'Type or speak with the microphone about any general or personal topic, ask for technical advice, or pick a suggestion on the left to hear both AIs talk.',
     stopMsgAria: 'Stop audio',
     hearMsgAria: 'Listen to message',
     stopShort: 'Stop',
@@ -1040,7 +1040,7 @@ const en: TranslationDict = {
     consensusTitle: 'Agreement between both intelligences',
     applied: 'Applied',
     applyAgreed: 'Apply agreed changes',
-    topicPlaceholder: 'Propose a topic for Nexo AI to discuss with {aiName}...',
+    topicPlaceholder: 'Propose any general, personal, or device topic for {aiName}...',
     dialoguing: 'Conversing...',
     exchangeIdeas: 'Exchange ideas',
     audioErrQuota:
@@ -1089,7 +1089,7 @@ const en: TranslationDict = {
     kindPhone: 'Phone',
     kindAudio: 'Audio',
     kindOther: 'Other / IoT',
-    hasAiCheck: 'This device has its own installed AI',
+    hasAiCheck: 'This device has its own built-in AI (if not, you can delegate one)',
     bleTipIntro:
       'Bluetooth BLE works without Internet with TVs, audio gear, wearables/BLE devices, or another Android phone running a GATT Server:',
     bleTipSteps:
@@ -1169,7 +1169,7 @@ const en: TranslationDict = {
     kindLabel: 'Device type',
     kindPhone: 'Phone',
     kindTv: 'Smart TV',
-    hasAiCheck: 'Has installed artificial intelligence',
+    hasAiCheck: 'Has built-in AI (if not, you can delegate one)',
     aiNamePlaceholder: 'Local AI name',
     privateRoomNote:
       'Exclusive connection to private room {code}. No neighboring device can receive commands without this code.',
@@ -1360,9 +1360,9 @@ const en: TranslationDict = {
 const pt: TranslationDict = {
   locale: 'pt-BR',
   seo: {
-    title: 'DialogIA — Conecte Celulares, Smart TVs, Sistemas de Áudio e mais',
+    title: 'DialogIA — Diálogo IA sobre qualquer tema, Áudio, TV e mais',
     description:
-      'Conecte celulares, Smart TVs, equipamentos de áudio e outros dispositivos por Bluetooth ou código privado para ouvir suas IAs dialogarem, melhorar ajustes, detectar falhas e reiniciar.',
+      'Proponha qualquer tema de interesse geral ou particular para ouvir as IAs dialogarem e, além disso, receba consultoria, ajuste configurações, detecte falhas, reinicie ou delegue uma IA para celulares, Smart TVs, áudio e outros dispositivos.',
     ogLocale: 'pt_BR',
     imageAlt: 'DialogIA — Duas inteligências artificiais dialogando entre dispositivos',
   },
@@ -1394,16 +1394,16 @@ const pt: TranslationDict = {
     pairDevice: 'Vincular aparelho',
   },
   hero: {
-    eyebrow: 'Diálogo entre IAs · Melhorias, detecção de falhas e reinício',
-    title: 'Conecte celulares, Smart TVs, equipamentos de áudio e outros dispositivos',
+    eyebrow: 'Diálogo IA livre · Consultoria, ajustes e IA delegada',
+    title: 'Converse com as IAs sobre qualquer tema e conecte seus dispositivos',
     subtitle:
-      'O DialogIA interage apenas com os aparelhos seus autorizados por Bluetooth ou código privado —de celulares e Smart TVs a sistemas de áudio, soundbars, fones, tablets, relógios ou PCs— para ouvir suas IAs conversarem, sugerir melhorias de configuração, detectar falhas de funcionamento ou reiniciá-los.',
+      'Antes de tudo, as inteligências artificiais podem dialogar em voz alta sobre qualquer tema de interesse geral ou particular que você propor. Além disso, ao conectar seus aparelhos por Bluetooth ou código privado —celulares, Smart TVs, equipamentos de áudio, fones, tablets, relógios ou PCs— elas também orientam você, ajustam configurações, detectam falhas, reiniciam e permitem delegar uma IA própria a equipamentos que não tenham.',
     pairCta: 'Vincular dispositivo agora',
     receiverCta: 'Entrar no Modo Receptor',
-    dialogueEyebrow: 'Experiência principal · Diálogo IA ↔ IA com áudio',
-    dialogueTitle: 'Duas inteligências conversando em voz alta sobre ajustes e falhas',
+    dialogueEyebrow: 'Experiência principal · Diálogo IA ↔ IA sobre qualquer tema',
+    dialogueTitle: 'Conversas livres, consultoria técnica e IA delegada em voz alta',
     dialogueBody:
-      'Proponha qualquer tema, melhoria de configuração ou verificação de falhas e deixe a IA do DialogIA dialogar em voz alta com a IA do aparelho vinculado (celular, TV, áudio ou outro dispositivo) para propor soluções prontas para aplicar.',
+      'Proponha qualquer tema de interesse geral ou particular para ouvir as IAs conversarem, ou peça consultoria, melhorias de configuração e detecção de falhas. Se o seu equipamento de áudio, Smart TV ou acessório não tiver IA própria, você pode delegar uma pelo DialogIA.',
     dialogueCta: 'Vincular para dialogar',
     logsEyebrow: 'Registro · Log GATT',
     logsTitle: 'Registro GATT ao vivo de cada comando, diagnóstico e reinício',
@@ -1655,7 +1655,7 @@ const pt: TranslationDict = {
   dialogue: {
     title: 'Diálogo entre Inteligências Artificiais',
     subtitle:
-      'A Nexo IA se comunica por Bluetooth ou Internet com a IA do outro dispositivo para trocar ideias, detectar falhas e combinar melhorias.',
+      'Proponha qualquer tema de interesse geral ou particular para a Nexo IA conversar com a IA do dispositivo (própria ou delegada) e receba consultoria, ajustes de configuração e detecção de falhas.',
     transportBt: 'Bluetooth',
     transportNet: 'Internet',
     transportHybrid: 'Híbrido',
@@ -1667,7 +1667,7 @@ const pt: TranslationDict = {
       'Conecte este dispositivo pela barra lateral para abrir o canal de diálogo IA↔IA.',
     noAiTitle: '{name} ainda não possui uma inteligência artificial instalada',
     noAiBody:
-      'Muitas Smart TVs, sistemas de áudio e outros dispositivos fechados não permitem instalar modelos internos, mas você pode atribuir uma IA Delegada pelo DialogIA para conversar e trocar ideias com a Nexo IA.',
+      'Muitos equipamentos de áudio, Smart TVs, relógios e outros aparelhos não vêm com IA integrada. Pelo DialogIA você pode delegar uma IA própria a ele para conversar sobre qualquer tema, orientar você e gerenciar ajustes.',
     delegatedNameLabel: 'Nome para a IA delegada de {name}',
     delegatedPlaceholder: 'Ex.: Assistente {name}',
     assignDelegated: 'Atribuir IA delegada',
@@ -1677,10 +1677,10 @@ const pt: TranslationDict = {
     sharedCapabilities: 'Recursos compartilhados do dispositivo',
     suggestedTopics: 'Temas sugeridos para diálogo',
     presetTopics: [
-      'Troquem ideias sobre o melhor ambiente e filme para aproveitar hoje à noite',
-      'Negociem entre economia de bateria do celular e qualidade de áudio/imagem',
-      'Combinem como coordenar notificações e volume sem interrupções',
-      'Conversem livremente sobre melhorias úteis que ambos os aparelhos possam propor',
+      'Conversem sobre um tema de interesse geral: como a tecnologia vai transformar nossa rotina?',
+      'Debatam um tema particular: ideias práticas para organizar melhor meu dia a dia e descanso',
+      'Orientem sobre melhorias de configuração e possíveis falhas neste dispositivo',
+      'Equilibrem desempenho, economia de energia e qualidade de áudio ou imagem para o meu uso',
     ],
     autoVoice: 'Auto-voz',
     autoVoiceTitle: 'Ler automaticamente em voz alta cada nova troca',
@@ -1695,9 +1695,9 @@ const pt: TranslationDict = {
     quotaTextUnlimited: ' · Diálogo em texto sempre ilimitado',
     plansLink: 'Planos e Conta',
     seePlans: 'Ver planos',
-    emptyTitle: 'Inicie uma troca de ideias',
+    emptyTitle: 'Proponha qualquer tema para conversar',
     emptyBody:
-      'Proponha um tema abaixo ou escolha uma sugestão à esquerda para que ambas as inteligências conversem em voz alta.',
+      'Escreva ou fale pelo microfone sobre qualquer tema de interesse geral ou particular, peça consultoria técnica ou escolha uma sugestão à esquerda para ouvir as duas IAs.',
     stopMsgAria: 'Parar áudio',
     hearMsgAria: 'Ouvir mensagem',
     stopShort: 'Parar',
@@ -1705,7 +1705,7 @@ const pt: TranslationDict = {
     consensusTitle: 'Acordo entre as duas inteligências',
     applied: 'Aplicado',
     applyAgreed: 'Aplicar ajustes acordados',
-    topicPlaceholder: 'Proponha um tema para a Nexo IA conversar com {aiName}...',
+    topicPlaceholder: 'Proponha um tema geral, particular ou de configuração para {aiName}...',
     dialoguing: 'Dialogando...',
     exchangeIdeas: 'Trocar ideias',
     audioErrQuota:
@@ -1753,7 +1753,7 @@ const pt: TranslationDict = {
     kindPhone: 'Celular',
     kindAudio: 'Áudio',
     kindOther: 'Outro / IoT',
-    hasAiCheck: 'Este aparelho tem IA própria instalada',
+    hasAiCheck: 'Este aparelho tem IA própria instalada (se não tiver, você pode delegar uma)',
     bleTipIntro:
       'O Bluetooth BLE funciona sem Internet com TVs, equipamentos de áudio, acessórios BLE ou outro celular Android usando um servidor GATT:',
     bleTipSteps:
@@ -1833,7 +1833,7 @@ const pt: TranslationDict = {
     kindLabel: 'Tipo de aparelho',
     kindPhone: 'Celular',
     kindTv: 'Smart TV',
-    hasAiCheck: 'Possui inteligência artificial instalada',
+    hasAiCheck: 'Possui IA própria (se não tiver, você pode delegar uma)',
     aiNamePlaceholder: 'Nome da IA local',
     privateRoomNote:
       'Conexão exclusiva com a sala privada {code}. Nenhum aparelho vizinho recebe comandos sem este código.',
@@ -2029,9 +2029,9 @@ const pt: TranslationDict = {
 const fr: TranslationDict = {
   locale: 'fr-FR',
   seo: {
-    title: 'DialogIA — Connectez Mobiles, Smart TV, Audio et Autres Appareils',
+    title: 'DialogIA — Dialogue IA sur tout sujet, Audio, TV et plus',
     description:
-      'Connectez téléphones, Smart TV, systèmes audio et autres appareils par Bluetooth ou code privé pour faire dialoguer leurs IA, améliorer les réglages, détecter les pannes et redémarrer.',
+      'Proposez tout sujet d’intérêt général ou particulier pour faire dialoguer les IA, tout en obtenant conseils, réglages, détection de pannes, redémarrage ou délégation d’IA sur mobiles, Smart TV, audio et autres appareils.',
     ogLocale: 'fr_FR',
     imageAlt: 'DialogIA — Deux intelligences artificielles dialoguant entre appareils',
   },
@@ -2063,16 +2063,16 @@ const fr: TranslationDict = {
     pairDevice: 'Associer un appareil',
   },
   hero: {
-    eyebrow: 'Dialogue entre IA · Améliorations, détection de pannes et redémarrage',
-    title: 'Connectez téléphones, Smart TV, systèmes audio et autres appareils',
+    eyebrow: 'Dialogue IA libre · Conseils, réglages et IA déléguée',
+    title: 'Dialoguez avec les IA sur tout sujet et connectez vos appareils',
     subtitle:
-      'DialogIA interagit uniquement avec vos propres appareils autorisés via Bluetooth ou code privé —téléphones, Smart TV, systèmes audio, barres de son, casques, tablettes, montres ou PC— pour écouter leurs IA dialoguer, suggérer des réglages, détecter des pannes ou les redémarrer.',
+      'Avant tout, les intelligences artificielles peuvent dialoguer à voix haute sur tout sujet d’intérêt général ou particulier que vous proposez. Et en plus, en connectant vos appareils par Bluetooth ou code privé —mobiles, Smart TV, systèmes audio, casques, tablettes, montres ou PC— elles vous conseillent, ajustent leurs réglages, détectent les pannes, les redémarrent et permettent même de déléguer une IA aux appareils qui n’en ont pas.',
     pairCta: 'Associer un appareil',
     receiverCta: 'Passer en Mode Récepteur',
-    dialogueEyebrow: 'Expérience phare · Dialogue IA ↔ IA vocal',
-    dialogueTitle: 'Deux intelligences qui échangent à voix haute sur réglages et pannes',
+    dialogueEyebrow: 'Expérience phare · Dialogue IA ↔ IA sur tout sujet',
+    dialogueTitle: 'Discussions libres, conseils techniques et IA déléguée à voix haute',
     dialogueBody:
-      'Proposez tout sujet, optimisation de réglage ou diagnostic de panne et laissez DialogIA dialoguer à voix haute avec l’IA de l’appareil connecté (mobile, TV, audio ou autre) pour proposer des solutions concrètes.',
+      'Proposez tout sujet d’intérêt général ou particulier pour écouter les IA dialoguer, ou demandez des conseils, optimisations de réglages et diagnostics de panne. Si votre système audio, Smart TV ou accessoire n’a pas d’IA intégrée, déléguez-lui-en une dans DialogIA.',
     dialogueCta: 'Associer pour dialoguer',
     logsEyebrow: 'Historique · Registre GATT',
     logsTitle: 'Registre GATT en direct de chaque commande, diagnostic et redémarrage',
@@ -2324,7 +2324,7 @@ const fr: TranslationDict = {
   dialogue: {
     title: 'Dialogue entre Intelligences Artificielles',
     subtitle:
-      'Nexo IA communique par Bluetooth ou Internet avec l’IA de l’autre appareil pour échanger des idées, détecter des pannes et convenir d’améliorations.',
+      'Proposez tout sujet d’intérêt général ou particulier pour faire dialoguer Nexo IA avec l’IA de l’appareil (intégrée ou déléguée), tout en profitant de conseils, réglages et détection de pannes.',
     transportBt: 'Bluetooth',
     transportNet: 'Internet',
     transportHybrid: 'Hybride',
@@ -2336,7 +2336,7 @@ const fr: TranslationDict = {
       'Connectez cet appareil depuis la barre latérale pour établir le canal IA↔IA.',
     noAiTitle: '{name} n’a pas encore d’intelligence artificielle installée',
     noAiBody:
-      'Beaucoup de Smart TV, équipements audio et autres appareils fermés n’autorisent pas de modèle local, mais vous pouvez assigner une IA Déléguée via DialogIA pour dialoguer avec Nexo IA.',
+      'De nombreux équipements audio, Smart TV, montres et appareils n’ont pas d’IA intégrée. Dans DialogIA, vous pouvez lui déléguer une IA dédiée pour dialoguer sur tout sujet, vous conseiller et gérer ses réglages.',
     delegatedNameLabel: 'Nom pour l’IA déléguée de {name}',
     delegatedPlaceholder: 'Ex. : Assistant {name}',
     assignDelegated: 'Assigner l’IA déléguée',
@@ -2346,10 +2346,10 @@ const fr: TranslationDict = {
     sharedCapabilities: 'Fonctions partagées de l’appareil',
     suggestedTopics: 'Sujets d’échange suggérés',
     presetTopics: [
-      'Échangez sur la meilleure ambiance et le film idéal à regarder ce soir',
-      'Négociez entre l’économie de batterie du téléphone et la qualité audio/vidéo',
-      'Convenez de la gestion des notifications et du volume sans interruption',
-      'Discutez librement d’améliorations utiles que vos deux appareils pourraient proposer',
+      'Discutez d’un sujet d’intérêt général : comment la technologie va-t-elle transformer notre quotidien ?',
+      'Débattez d’un sujet personnel : donnez-moi des idées pratiques pour mieux organiser ma journée et mon repos',
+      'Conseillez-moi des améliorations de réglages et repérez d’éventuelles pannes sur cet appareil',
+      'Équilibrez performances, économie d’énergie et qualité audio ou image selon mon usage',
     ],
     autoVoice: 'Voix auto',
     autoVoiceTitle: 'Lire automatiquement à voix haute chaque nouvel échange',
@@ -2364,9 +2364,9 @@ const fr: TranslationDict = {
     quotaTextUnlimited: ' · Dialogue texte toujours illimité',
     plansLink: 'Forfaits et Compte',
     seePlans: 'Voir les forfaits',
-    emptyTitle: 'Lancez un échange d’idées',
+    emptyTitle: 'Proposez tout sujet pour dialoguer',
     emptyBody:
-      'Proposez un sujet ci-dessous ou choisissez une suggestion à gauche pour faire dialoguer les deux intelligences à voix haute.',
+      'Écrivez ou parlez au micro sur un sujet général ou particulier, demandez un conseil technique ou choisissez une suggestion à gauche pour écouter les deux IA.',
     stopMsgAria: 'Arrêter l’audio',
     hearMsgAria: 'Écouter le message',
     stopShort: 'Arrêter',
@@ -2374,7 +2374,7 @@ const fr: TranslationDict = {
     consensusTitle: 'Accord entre les deux intelligences',
     applied: 'Appliqué',
     applyAgreed: 'Appliquer les accords',
-    topicPlaceholder: 'Proposez un sujet pour Nexo IA et {aiName}...',
+    topicPlaceholder: 'Proposez un sujet général, personnel ou de réglage pour {aiName}...',
     dialoguing: 'Dialogue en cours...',
     exchangeIdeas: 'Échanger des idées',
     audioErrQuota:
@@ -2423,7 +2423,7 @@ const fr: TranslationDict = {
     kindPhone: 'Téléphone',
     kindAudio: 'Audio',
     kindOther: 'Autre / IoT',
-    hasAiCheck: 'Cet appareil possède sa propre IA intégrée',
+    hasAiCheck: 'Cet appareil possède sa propre IA intégrée (sinon, vous pourrez lui en déléguer une)',
     bleTipIntro:
       'Le Bluetooth BLE fonctionne sans Internet avec les TV, équipements audio, montres/accessoires BLE ou un autre téléphone Android via un serveur GATT :',
     bleTipSteps:
@@ -2504,7 +2504,7 @@ const fr: TranslationDict = {
     kindLabel: 'Type d’appareil',
     kindPhone: 'Téléphone',
     kindTv: 'Smart TV',
-    hasAiCheck: 'Dispose d’une intelligence artificielle installée',
+    hasAiCheck: 'Possède une IA intégrée (sinon, vous pourrez lui en déléguer une)',
     aiNamePlaceholder: 'Nom de l’IA locale',
     privateRoomNote:
       'Connexion exclusive à la salle privée {code}. Aucun appareil voisin ne peut recevoir de commandes sans ce code.',
@@ -2698,9 +2698,9 @@ const fr: TranslationDict = {
 const zh: TranslationDict = {
   locale: 'zh-CN',
   seo: {
-    title: 'DialogIA — 连接手机、智能电视、音响及更多智能设备',
+    title: 'DialogIA — 畅聊任意话题的 AI 对话，兼顾音响、电视等设备控制',
     description:
-      '通过蓝牙或私密配对码连接手机、智能电视、音响系统及其他设备，聆听 AI 对话、优化配置、检测运行故障并随时重启设备。',
+      '提出任意通用或个人感兴趣的话题聆听双 AI 语音对话，同时为手机、智能电视、音响及其他设备提供配置建议、参数调整、故障检测、重启与托管 AI 能力。',
     ogLocale: 'zh_CN',
     imageAlt: 'DialogIA — 双智能体跨设备实时语音对话',
   },
@@ -2732,16 +2732,16 @@ const zh: TranslationDict = {
     pairDevice: '配对设备',
   },
   hero: {
-    eyebrow: 'AI 对话 · 配置优化、故障检测与设备重启',
-    title: '连接手机、智能电视、音响设备及更多智能硬件',
+    eyebrow: '自由话题 AI 对话 · 技术建议、设备设置与托管 AI',
+    title: '与 AI 畅聊任意感兴趣的话题，并连接你的智能设备',
     subtitle:
-      'DialogIA 仅与您通过蓝牙或私密配对码授权的自有设备交互——涵盖手机、智能电视、音响、回音壁、蓝牙耳机、平板、手表或电脑——聆听智能体语音对话、提出配置优化建议、检测运行故障或随时重启设备。',
+      '首先，智能体可以就你提出的任何通用或个人话题实时语音对话。更进一步，当你通过蓝牙或私密配对码连接自有设备——如手机、智能电视、音响、耳机、平板、手表或电脑——它们还能提供专业建议、调整设置、检测故障、重启设备，甚至为原本没有 AI 的设备分配专属托管 AI。',
     pairCta: '立即配对设备',
     receiverCta: '进入接收端模式',
-    dialogueEyebrow: '核心体验 · AI ↔ AI 语音对话',
-    dialogueTitle: '两个智能体围绕设置优化与故障排查实时语音交流',
+    dialogueEyebrow: '核心体验 · 任意话题 AI ↔ AI 语音对话',
+    dialogueTitle: '自由话题探讨、设置优化建议与设备托管 AI 实时发声',
     dialogueBody:
-      '输入任何话题、配置调整需求或故障排查问题，让 DialogIA 与已连接设备（手机、电视、音响或其他设备）的 AI 语音协商并生成可执行方案。',
+      '提出任何通用或个人感兴趣的话题让双方 AI 语音交流，或请它们协助调整设置与排查故障。即使你的音响、电视或配件本身没有内置 AI，也可在 DialogIA 中为其分配托管 AI。',
     dialogueCta: '配对并开始对话',
     logsEyebrow: '记录 · GATT 日志',
     logsTitle: '实时记录每一条蓝牙 GATT 指令、故障排查与重启日志',
@@ -2984,7 +2984,8 @@ const zh: TranslationDict = {
   },
   dialogue: {
     title: '双智能体 AI ↔ AI 对话',
-    subtitle: 'Nexo AI 通过蓝牙或网络与另一台设备的 AI 通信，交流想法、发现故障并协商配置改进。',
+    subtitle:
+      '输入任意通用或个人感兴趣的话题，让 Nexo AI 与设备内置或托管的 AI 畅聊，同时获取专业建议、参数调整和故障排查。',
     transportBt: '蓝牙',
     transportNet: '网络',
     transportHybrid: '混合',
@@ -2995,7 +2996,7 @@ const zh: TranslationDict = {
     deviceDisconnectedBody: '请在左侧设备栏重新连接该设备，以开启 AI↔AI 通信通道。',
     noAiTitle: '{name} 尚未安装独立人工智能',
     noAiBody:
-      '许多智能电视、音响系统和其他封闭设备无法直接在固件内安装模型，但您可以在 DialogIA 中为其分配托管 AI，让它拥有独立视角并与 Nexo AI 对话。',
+      '许多音响系统、智能电视、手表及其他设备出厂未内置 AI。您可以在 DialogIA 中为其分配专属托管 AI，让它能围绕任何话题对话、为您提供建议并协助管理设置。',
     delegatedNameLabel: '为 {name} 的托管 AI 命名',
     delegatedPlaceholder: '例如：{name} 助手',
     assignDelegated: '分配托管 AI',
@@ -3005,10 +3006,10 @@ const zh: TranslationDict = {
     sharedCapabilities: '设备共享能力',
     suggestedTopics: '推荐交流话题',
     presetTopics: [
-      '交流一下今晚看电影的最佳声画环境与氛围方案',
-      '在手机省电和电视音画质体验之间协商最佳平衡',
-      '商议如何在不打扰的情况下协调手机通知与电视音量',
-      '自由交流双方设备目前最值得向我推荐的实用改进',
+      '探讨一个通用话题：科技将如何改变我们的日常生活？',
+      '围绕个人兴趣聊聊：为我规划更高效的日常作息与休息建议',
+      '为这台设备提供配置改进建议，并排查潜在的运行故障',
+      '根据我的使用习惯平衡设备性能、省电表现与音画质体验',
     ],
     autoVoice: '自动朗读',
     autoVoiceTitle: '生成新对话后自动语音播放',
@@ -3023,8 +3024,8 @@ const zh: TranslationDict = {
     quotaTextUnlimited: ' · 文字对话永久不限量',
     plansLink: '套餐与账户',
     seePlans: '查看套餐',
-    emptyTitle: '发起一次智能体对话',
-    emptyBody: '在下方输入主题或点击左侧推荐话题，即可让双方 AI 实时语音展开对话。',
+    emptyTitle: '提出任意话题即可开始对话',
+    emptyBody: '使用文字或麦克风输入任意通用或个人感兴趣的话题、咨询设备建议，或点击左侧推荐话题聆听双 AI 对话。',
     stopMsgAria: '停止播放',
     hearMsgAria: '朗读此消息',
     stopShort: '停止',
@@ -3032,7 +3033,7 @@ const zh: TranslationDict = {
     consensusTitle: '双方智能体达成的共识',
     applied: '已应用',
     applyAgreed: '应用共识调节',
-    topicPlaceholder: '输入话题，让 Nexo AI 与 {aiName} 展开对话...',
+    topicPlaceholder: '输入任意通用话题、个人问题或设备设置主题，与 {aiName} 探讨...',
     dialoguing: '对话生成中...',
     exchangeIdeas: '开始交流',
     audioErrQuota: '今日 3 次免费语音对话已用完，您仍可无限使用文字模式。',
@@ -3078,7 +3079,7 @@ const zh: TranslationDict = {
     kindPhone: '手机',
     kindAudio: '音响',
     kindOther: '其他 / IoT',
-    hasAiCheck: '此设备已内置独立 AI',
+    hasAiCheck: '此设备已内置独立 AI（若没有，也可为其分配托管 AI）',
     bleTipIntro: '蓝牙 BLE 无需互联网即可连接电视、音响设备、穿戴/BLE 配件或运行了 GATT 服务的另一台安卓手机：',
     bleTipSteps:
       '在另一台手机上：打开 nRF Connect → 开启 Configure GATT Server 与 Advertiser → 然后在此通过蓝牙 BLE 搜索即可，全程无需流量或 Wi-Fi。',
@@ -3154,7 +3155,7 @@ const zh: TranslationDict = {
     kindLabel: '设备类型',
     kindPhone: '手机',
     kindTv: '智能电视',
-    hasAiCheck: '此设备已启用智能体',
+    hasAiCheck: '已内置独立 AI（若没有，也可为其分配托管 AI）',
     aiNamePlaceholder: '本地 AI 名称',
     privateRoomNote: '仅连接至私人房间 {code}。没有此配对码的任何周边设备都无法接收指令。',
     connecting: '连接中...',
