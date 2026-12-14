@@ -10,7 +10,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '4mb' }));
 
 const PORT = 3000;
 const ADMIN_EMAIL = 'tarotistasonline@gmail.com';
@@ -1251,6 +1251,75 @@ app.post('/api/payments/confirm', async (req, res) => {
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'No se pudo verificar el pago.';
     res.status(500).json({ error: msg });
+  }
+});
+
+app.post('/api/ai/transcribe', async (req, res) => {
+  const lang = resolveServerLang(req.body?.lang);
+  const cfg = SERVER_LANG_CFG[lang];
+  try {
+    const rawAudio = req.body?.audioBase64;
+    const rawMime = req.body?.mimeType;
+    if (typeof rawAudio !== 'string' || !rawAudio.trim()) {
+      res.status(400).json({ error: 'Audio vacío o inválido.' });
+      return;
+    }
+
+    const base64Clean = rawAudio.replace(/^data:[^;]+;base64,/, '').trim();
+    if (base64Clean.length < 400) {
+      res.json({ transcript: '' });
+      return;
+    }
+
+    const mimeBase =
+      typeof rawMime === 'string' && rawMime.includes('/')
+        ? rawMime.split(';')[0].trim().toLowerCase()
+        : 'audio/webm';
+    const allowedMime = /^audio\/(webm|mp4|mpeg|mp3|ogg|wav|aac|flac)$/.test(mimeBase)
+      ? mimeBase
+      : 'audio/webm';
+
+    const ai = getGeminiClient();
+    const audioPart = {
+      inlineData: {
+        mimeType: allowedMime,
+        data: base64Clean,
+      },
+    };
+    const promptText = `Transcribe accurately what the user says in ${cfg.promptLangName}. Return ONLY the spoken words or question with natural punctuation, without timestamps, quotes, or commentary. If the recording contains only silence or noise, return an empty string.`;
+
+    let response;
+    try {
+      response = await ai.models.generateContent({
+        model: 'gemini-3.5-transcribe',
+        contents: { parts: [audioPart, { text: promptText }] },
+        config: {
+          abortSignal: AbortSignal.timeout(15000),
+        },
+      });
+    } catch (primaryErr) {
+      const { transient, quota } = isTransientOrQuotaError(primaryErr);
+      if (quota || (!transient && !String(primaryErr).includes('404'))) {
+        throw primaryErr;
+      }
+      response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: { parts: [audioPart, { text: promptText }] },
+        config: {
+          abortSignal: AbortSignal.timeout(15000),
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        },
+      });
+    }
+
+    const transcript = (response.text ?? '')
+      .trim()
+      .replace(/^["'«»“”]+|["'«»“”]+$/g, '')
+      .trim();
+
+    res.json({ transcript });
+  } catch (err) {
+    handleGeminiError(err, res, lang);
   }
 });
 

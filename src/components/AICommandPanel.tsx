@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, Bot, RotateCcw, Send, Sparkles, Trash2, Wand2 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import { BluetoothDeviceModel, CommandMessage } from '../types/bluetooth';
+import { VoiceMicButton } from './VoiceMicButton';
 
 interface AICommandPanelProps {
   devices: BluetoothDeviceModel[];
@@ -36,6 +37,7 @@ export function AICommandPanel({
 }: AICommandPanelProps) {
   const { dict, fmt } = useI18n();
   const [input, setInput] = useState('');
+  const [micError, setMicError] = useState<string | null>(null);
   const connectedDevices = devices.filter((d) => d.connected);
   const firstTv = connectedDevices.find((d) => d.kind === 'tv');
   const firstPhone = connectedDevices.find((d) => d.kind === 'phone');
@@ -249,28 +251,51 @@ export function AICommandPanel({
           )}
         </div>
 
-        <form onSubmit={handleSubmit} className="p-4 border-t border-white/[0.07] flex items-center gap-3">
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder={
-              connectedDevices.length > 0
-                ? dict.command.placeholderConnected
-                : dict.command.placeholderDisconnected
-            }
-            disabled={isSending || connectedDevices.length === 0}
-            className="flex-1 px-3.5 py-2.5 text-sm bg-[#090c11] text-slate-100 border border-white/[0.09] rounded-lg placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <button
-            type="submit"
-            disabled={isSending || !input.trim() || connectedDevices.length === 0}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-500 disabled:opacity-50 transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Send className="w-4 h-4" />
-            <span>{isSending ? dict.command.sending : dict.command.execute}</span>
-          </button>
-        </form>
+        <div className="border-t border-white/[0.07]">
+          {micError && (
+            <div className="px-4 pt-3 flex items-center justify-between gap-2 text-xs text-amber-200">
+              <span>{micError}</span>
+              <button
+                type="button"
+                onClick={() => setMicError(null)}
+                className="underline cursor-pointer shrink-0"
+              >
+                {dict.common.close}
+              </button>
+            </div>
+          )}
+          <form onSubmit={handleSubmit} className="p-4 flex items-center gap-2.5 sm:gap-3">
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={
+                connectedDevices.length > 0
+                  ? dict.command.placeholderConnected
+                  : dict.command.placeholderDisconnected
+              }
+              disabled={isSending || connectedDevices.length === 0}
+              className="flex-1 min-w-0 px-3.5 py-2.5 text-sm bg-[#090c11] text-slate-100 border border-white/[0.09] rounded-lg placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <VoiceMicButton
+              disabled={isSending || connectedDevices.length === 0}
+              onError={setMicError}
+              onTranscript={(spoken) => {
+                if (isSending || connectedDevices.length === 0) return;
+                setInput('');
+                return onSendCommand(spoken);
+              }}
+            />
+            <button
+              type="submit"
+              disabled={isSending || !input.trim() || connectedDevices.length === 0}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-500 disabled:opacity-50 transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Send className="w-4 h-4" />
+              <span>{isSending ? dict.command.sending : dict.command.execute}</span>
+            </button>
+          </form>
+        </div>
       </div>
 
       <div className="xl:col-span-4 bg-[#0e1219] border border-white/[0.08] rounded-xl p-6 space-y-5 shadow-xl shadow-black/20">

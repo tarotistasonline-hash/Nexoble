@@ -24,6 +24,7 @@ import {
 } from '../types/bluetooth';
 
 import { VoiceQuotaStatus } from './PlansModal';
+import { VoiceMicButton } from './VoiceMicButton';
 
 interface AIDialoguePanelProps {
   devices: BluetoothDeviceModel[];
@@ -77,6 +78,7 @@ export function AIDialoguePanel({
   const [audioLoadingId, setAudioLoadingId] = useState<string | null>(null);
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [audioError, setAudioError] = useState<string | null>(null);
+  const [micError, setMicError] = useState<string | null>(null);
   const [quotaReachedNotice, setQuotaReachedNotice] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -659,26 +661,50 @@ export function AIDialoguePanel({
               )}
             </div>
 
-            <form onSubmit={handleSubmit} className="p-4 border-t border-white/[0.07] flex items-center gap-3">
-              <input
-                type="text"
-                value={topic}
-                onChange={(e) => setTopic(e.target.value)}
-                placeholder={fmt(dict.dialogue.topicPlaceholder, {
-                  aiName: selectedDevice.aiProfile?.name || dict.common.remoteAiDefault,
-                })}
-                disabled={isDialoguing}
-                className="flex-1 px-3.5 py-2.5 text-sm bg-[#090c11] text-slate-100 border border-white/[0.09] rounded-lg placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-              <button
-                type="submit"
-                disabled={isDialoguing}
-                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-500 disabled:opacity-50 transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Send className="w-4 h-4" />
-                <span>{isDialoguing ? dict.dialogue.dialoguing : dict.dialogue.exchangeIdeas}</span>
-              </button>
-            </form>
+            <div className="border-t border-white/[0.07]">
+              {micError && (
+                <div className="px-4 pt-3 flex items-center justify-between gap-2 text-xs text-amber-200">
+                  <span>{micError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setMicError(null)}
+                    className="underline cursor-pointer shrink-0"
+                  >
+                    {dict.common.close}
+                  </button>
+                </div>
+              )}
+              <form onSubmit={handleSubmit} className="p-4 flex items-center gap-2.5 sm:gap-3">
+                <input
+                  type="text"
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value)}
+                  placeholder={fmt(dict.dialogue.topicPlaceholder, {
+                    aiName: selectedDevice.aiProfile?.name || dict.common.remoteAiDefault,
+                  })}
+                  disabled={isDialoguing}
+                  className="flex-1 min-w-0 px-3.5 py-2.5 text-sm bg-[#090c11] text-slate-100 border border-white/[0.09] rounded-lg placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <VoiceMicButton
+                  disabled={isDialoguing || !selectedDevice.connected || !selectedDevice.hasInstalledAI}
+                  onBeforeStop={unlockAudioElement}
+                  onError={setMicError}
+                  onTranscript={(spoken) => {
+                    if (isDialoguing || !selectedDevice.connected || !selectedDevice.hasInstalledAI) return;
+                    setTopic('');
+                    return triggerDialogueWithVoiceUnlock(spoken);
+                  }}
+                />
+                <button
+                  type="submit"
+                  disabled={isDialoguing}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-500 disabled:opacity-50 transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Send className="w-4 h-4" />
+                  <span>{isDialoguing ? dict.dialogue.dialoguing : dict.dialogue.exchangeIdeas}</span>
+                </button>
+              </form>
+            </div>
           </div>
         </div>
       )}
