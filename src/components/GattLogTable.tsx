@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Search, Trash2 } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronUp, Search, Trash2 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import { GattLogEntry } from '../types/bluetooth';
+import { NrfConnectGuide } from './NrfConnectGuide';
 
 interface GattLogTableProps {
   logs: GattLogEntry[];
@@ -12,6 +13,7 @@ export function GattLogTable({ logs, onClearLogs }: GattLogTableProps) {
   const { dict } = useI18n();
   const [filterDir, setFilterDir] = useState<'ALL' | 'TX' | 'RX' | 'AI_SYNC'>('ALL');
   const [query, setQuery] = useState('');
+  const [showNrfGuide, setShowNrfGuide] = useState(false);
 
   const filtered = logs.filter((entry) => {
     const matchDir = filterDir === 'ALL' || entry.direction === filterDir;
@@ -20,7 +22,8 @@ export function GattLogTable({ logs, onClearLogs }: GattLogTableProps) {
       !q ||
       entry.deviceName.toLowerCase().includes(q) ||
       entry.summary.toLowerCase().includes(q) ||
-      entry.characteristic.toLowerCase().includes(q);
+      entry.characteristic.toLowerCase().includes(q) ||
+      entry.payload.toLowerCase().includes(q);
     return matchDir && matchQuery;
   });
 
@@ -47,21 +50,43 @@ export function GattLogTable({ logs, onClearLogs }: GattLogTableProps) {
           <p className="text-sm text-slate-400 mt-1">{dict.logs.subtitle}</p>
         </div>
 
-        <button
-          type="button"
-          onClick={onClearLogs}
-          disabled={logs.length === 0}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-200 bg-[#0e1219] border border-white/[0.1] rounded-lg hover:bg-white/[0.06] disabled:opacity-50 transition-colors duration-150 cursor-pointer self-start sm:self-auto whitespace-nowrap"
-        >
-          <Trash2 className="w-3.5 h-3.5" />
-          <span>{dict.logs.clearBtn}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setShowNrfGuide((v) => !v)}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg border transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+              showNrfGuide
+                ? 'bg-emerald-950/60 text-emerald-200 border-emerald-700/70'
+                : 'bg-[#0e1219] text-emerald-300 border-white/[0.1] hover:bg-white/[0.06]'
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>{showNrfGuide ? dict.logs.guideToggleHide : dict.logs.guideToggleShow}</span>
+            {showNrfGuide ? (
+              <ChevronUp className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onClearLogs}
+            disabled={logs.length === 0}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-200 bg-[#0e1219] border border-white/[0.1] rounded-lg hover:bg-white/[0.06] disabled:opacity-50 transition-colors duration-150 cursor-pointer whitespace-nowrap"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>{dict.logs.clearBtn}</span>
+          </button>
+        </div>
       </div>
 
       <div className="bg-[#090c11] border border-white/[0.08] rounded-xl px-5 py-3.5 text-xs text-slate-300 leading-relaxed text-justify">
         <span className="font-medium text-white">{dict.logs.helpTitle}</span>{' '}
         {dict.logs.helpBody}
       </div>
+
+      {showNrfGuide && <NrfConnectGuide />}
 
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="flex items-center gap-1 p-1 bg-[#0e1219] border border-white/[0.08] rounded-lg self-start overflow-x-auto max-w-full">
@@ -93,7 +118,19 @@ export function GattLogTable({ logs, onClearLogs }: GattLogTableProps) {
 
       <div className="bg-[#0e1219] border border-white/[0.08] rounded-xl overflow-hidden shadow-xl shadow-black/20">
         {filtered.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-400">{dict.logs.empty}</div>
+          <div className="p-10 text-center space-y-3">
+            <p className="text-sm text-slate-400">{dict.logs.empty}</p>
+            {!showNrfGuide && (
+              <button
+                type="button"
+                onClick={() => setShowNrfGuide(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-emerald-200 bg-emerald-950/50 hover:bg-emerald-950/80 border border-emerald-800/70 rounded-lg transition-colors duration-150 cursor-pointer"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>{dict.logs.emptyGuideCta}</span>
+              </button>
+            )}
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">

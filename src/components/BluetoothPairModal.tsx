@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   Bluetooth,
+  BookOpen,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Copy,
   ExternalLink,
   Globe,
@@ -20,6 +23,7 @@ import {
 } from '../services/webBluetooth';
 import { BluetoothDeviceModel } from '../types/bluetooth';
 import { useI18n } from '../i18n/I18nContext';
+import { NrfConnectGuide } from './NrfConnectGuide';
 
 interface BluetoothPairModalProps {
   isOpen: boolean;
@@ -57,6 +61,7 @@ export function BluetoothPairModal({
   const [scanHasAI, setScanHasAI] = useState(false);
   const [sppDeviceName, setSppDeviceName] = useState('');
   const [sppBaudRate, setSppBaudRate] = useState(9600);
+  const [showNrfGuide, setShowNrfGuide] = useState(false);
 
   // Estado para puente por Internet
   const [roomCode, setRoomCode] = useState<string | null>(null);
@@ -563,11 +568,30 @@ export function BluetoothPairModal({
                     {dict.pair.bleTipSteps}
                   </p>
                   <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowNrfGuide((v) => !v)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border transition-colors duration-150 cursor-pointer ${
+                        showNrfGuide
+                          ? 'text-emerald-100 bg-emerald-900/60 border-emerald-700/80'
+                          : 'text-emerald-200 bg-emerald-950/50 hover:bg-emerald-950/80 border-emerald-800/70'
+                      }`}
+                    >
+                      <BookOpen className="w-3.5 h-3.5" />
+                      <span>
+                        {showNrfGuide ? dict.pair.hideConfigNrf : dict.pair.howToConfigNrf}
+                      </span>
+                      {showNrfGuide ? (
+                        <ChevronUp className="w-3.5 h-3.5" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      )}
+                    </button>
                     <a
                       href="https://play.google.com/store/apps/details?id=no.nordicsemi.android.mcp"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-200 bg-emerald-950/50 hover:bg-emerald-950/80 border border-emerald-800/70 rounded-md transition-colors duration-150"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-200 bg-[#090c11] hover:bg-white/[0.06] border border-white/[0.1] rounded-md transition-colors duration-150"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                       <span>{dict.pair.downloadNrf}</span>
@@ -583,6 +607,20 @@ export function BluetoothPairModal({
                   </div>
                 </div>
               </div>
+
+              {showNrfGuide && (
+                <NrfConnectGuide
+                  compact
+                  onSwitchToInternet={() => {
+                    setShowNrfGuide(false);
+                    setErrorMsg(null);
+                    setModalTab('internet');
+                    if (!roomCode && !creatingRoom) {
+                      void handleCreateInternetRoom();
+                    }
+                  }}
+                />
+              )}
 
               {btSubMode === 'ble' && !webBleAvailable && (
                 <p className="text-xs text-amber-200 bg-amber-950/50 border border-amber-800/70 rounded-md px-3 py-2">
@@ -600,11 +638,19 @@ export function BluetoothPairModal({
                 <div className="text-xs text-amber-100 bg-amber-950/50 border border-amber-800/70 rounded-md px-3 py-2.5 space-y-2.5">
                   <p>{errorMsg}</p>
                   <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowNrfGuide(true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-100 bg-emerald-800 hover:bg-emerald-700 rounded-md transition-colors cursor-pointer"
+                    >
+                      <BookOpen className="w-3.5 h-3.5" />
+                      <span>{dict.pair.howToConfigNrf}</span>
+                    </button>
                     <a
                       href="https://play.google.com/store/apps/details?id=no.nordicsemi.android.mcp"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-100 bg-emerald-800 hover:bg-emerald-700 rounded-md transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-200 bg-emerald-950/70 hover:bg-emerald-950 border border-emerald-700/70 rounded-md transition-colors"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                       <span>{dict.pair.openNrfPlay}</span>
