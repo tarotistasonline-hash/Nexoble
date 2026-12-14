@@ -8,6 +8,7 @@ import {
   Pause,
   Play,
   Power,
+  RotateCw,
   Sliders,
   Sparkles,
   Sun,
@@ -23,12 +24,14 @@ interface DeviceHardwarePanelProps {
   device: BluetoothDeviceModel;
   onUpdateState: (deviceId: string, changes: Partial<DeviceState>, sourceLabel?: string) => void;
   onToggleConnection: (deviceId: string) => void;
+  onRestartDevice: (deviceId: string) => void;
   onRemoveDevice: (deviceId: string) => void;
   onRunAutonomous: () => void;
   onOpenDialogue: () => void;
   onOpenControl: () => void;
   onAssignDelegatedAI: (deviceId: string, aiName: string, persona: string) => void;
   isOptimizing: boolean;
+  isRestarting: boolean;
 }
 
 const TV_MODES = ['Estándar', 'Cine', 'Deporte', 'Noche'] as const;
@@ -41,12 +44,14 @@ export function DeviceHardwarePanel({
   device,
   onUpdateState,
   onToggleConnection,
+  onRestartDevice,
   onRemoveDevice,
   onRunAutonomous,
   onOpenDialogue,
   onOpenControl,
   onAssignDelegatedAI,
   isOptimizing,
+  isRestarting,
 }: DeviceHardwarePanelProps) {
   const { dict, fmt } = useI18n();
   const s = device.state;
@@ -154,6 +159,16 @@ export function DeviceHardwarePanel({
           </button>
           <button
             type="button"
+            onClick={() => onRestartDevice(device.id)}
+            disabled={isRestarting}
+            title={dict.hardware.restartTitle}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-200 bg-[#0e1219] border border-white/[0.1] hover:bg-white/[0.06] rounded-lg disabled:opacity-50 transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <RotateCw className={`w-4 h-4 text-amber-300 ${isRestarting ? 'animate-spin' : ''}`} />
+            <span>{isRestarting ? dict.hardware.restarting : dict.hardware.restartBtn}</span>
+          </button>
+          <button
+            type="button"
             onClick={() => onRemoveDevice(device.id)}
             title={dict.hardware.removeTitle}
             className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-400 hover:text-rose-300 bg-[#0e1219] border border-white/[0.08] hover:border-rose-900 rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
@@ -170,13 +185,24 @@ export function DeviceHardwarePanel({
           <p className="text-sm text-slate-400 leading-relaxed text-justify">
             {dict.hardware.disconnectedBody}
           </p>
-          <button
-            type="button"
-            onClick={() => onToggleConnection(device.id)}
-            className="mt-2 px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-500 transition-colors duration-150 cursor-pointer"
-          >
-            {dict.hardware.connectBt}
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => onToggleConnection(device.id)}
+              className="px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-500 transition-colors duration-150 cursor-pointer whitespace-nowrap"
+            >
+              {dict.hardware.connectBt}
+            </button>
+            <button
+              type="button"
+              disabled={isRestarting}
+              onClick={() => onRestartDevice(device.id)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-slate-200 bg-[#090c11] border border-white/[0.1] rounded-lg hover:bg-white/[0.06] disabled:opacity-50 transition-colors duration-150 cursor-pointer whitespace-nowrap"
+            >
+              <RotateCw className={`w-4 h-4 text-amber-300 ${isRestarting ? 'animate-spin' : ''}`} />
+              <span>{isRestarting ? dict.hardware.restarting : dict.hardware.restartLinkBtn}</span>
+            </button>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
@@ -199,9 +225,15 @@ export function DeviceHardwarePanel({
 
               <div className="my-6">
                 {!s.power ? (
-                  <div className="py-10 text-center">
-                    <Power className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-                    <p className="text-sm text-slate-400">{dict.hardware.waitingMode}</p>
+                  <div className="py-10 text-center space-y-1">
+                    {isRestarting ? (
+                      <RotateCw className="w-8 h-8 text-amber-300 mx-auto mb-2 animate-spin" />
+                    ) : (
+                      <Power className="w-8 h-8 text-slate-600 mx-auto mb-2" />
+                    )}
+                    <p className="text-sm text-slate-400">
+                      {isRestarting ? dict.hardware.restarting : dict.hardware.waitingMode}
+                    </p>
                   </div>
                 ) : device.kind === 'tv' ? (
                   <div className="space-y-4">

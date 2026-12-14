@@ -21,10 +21,10 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'DialogIA — Diálogo entre IAs y Control',
+          name: 'DialogIA — Conecta Celulares, TV, Audio y más',
           short_name: 'DialogIA',
           description:
-            'Conecta tu TV, celular o dispositivo por Bluetooth o Internet y contrólalo con IA o deja que intercambie ideas con la IA del otro equipo.',
+            'Conecta celulares, Smart TV, equipos de audio y otros dispositivos por Bluetooth o Internet para mejorar su configuración, detectar fallas, reiniciarlos y escuchar dialogar a sus IAs.',
           theme_color: '#0f172a',
           background_color: '#020617',
           display: 'standalone',

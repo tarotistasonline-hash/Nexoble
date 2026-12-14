@@ -39,7 +39,7 @@ interface BluetoothPairModalProps {
   onOpenSelfAsRemote: (code: string) => void;
 }
 
-const COMMON_PREFIXES = ['Samsung', 'LG', 'BRAVIA', 'TCL', 'Hisense', 'Galaxy', 'Pixel', 'Xiaomi', 'Motorola'];
+const COMMON_PREFIXES = ['Samsung', 'LG', 'Sony', 'JBL', 'Bose', 'Sonos', 'BRAVIA', 'Galaxy', 'Pixel', 'Xiaomi', 'Motorola'];
 
 export function BluetoothPairModal({
   isOpen,
@@ -57,7 +57,7 @@ export function BluetoothPairModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [nameFilter, setNameFilter] = useState('');
   const [allowUnfilteredScan, setAllowUnfilteredScan] = useState(false);
-  const [scanKind, setScanKind] = useState<'tv' | 'phone' | 'ble_real'>('tv');
+  const [scanKind, setScanKind] = useState<'tv' | 'phone' | 'audio' | 'ble_real'>('tv');
   const [scanHasAI, setScanHasAI] = useState(false);
   const [sppDeviceName, setSppDeviceName] = useState('');
   const [sppBaudRate, setSppBaudRate] = useState(9600);
@@ -72,7 +72,7 @@ export function BluetoothPairModal({
   const [remoteConnectedInfo, setRemoteConnectedInfo] = useState<{
     deviceName: string;
     brandModel: string;
-    kind: 'tv' | 'phone';
+    kind: 'tv' | 'phone' | 'audio' | 'ble_real';
     hasInstalledAI: boolean;
     aiName: string;
     pairedRemoteHash?: string;
@@ -286,10 +286,13 @@ export function BluetoothPairModal({
           volume: Number(remoteConnectedInfo.state?.volume ?? 50),
           mute: Boolean(remoteConnectedInfo.state?.mute ?? false),
           brightness: Number(remoteConnectedInfo.state?.brightness ?? 70),
-          mode: String(remoteConnectedInfo.state?.mode ?? 'Estándar'),
+          mode: String(remoteConnectedInfo.state?.mode ?? (remoteConnectedInfo.kind === 'audio' ? 'Vocal' : 'Estándar')),
           ...(remoteConnectedInfo.kind === 'tv' ? { source: 'HDMI 1', sleepTimer: 0 } : {}),
           ...(remoteConnectedInfo.kind === 'phone'
             ? { doNotDisturb: false, batterySaver: false, batteryLevel: 85 }
+            : {}),
+          ...(remoteConnectedInfo.kind === 'audio'
+            ? { spatialAudio: true, playback: 'playing' as const }
             : {}),
         },
         lastSyncAt: new Date().toLocaleTimeString(locale, { hour12: false }),
@@ -506,11 +509,11 @@ export function BluetoothPairModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
                   <p className="text-xs font-medium text-slate-300 mb-1.5">{dict.pair.deviceTypeLabel}</p>
-                  <div className="grid grid-cols-3 gap-1.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                     <button
                       type="button"
                       onClick={() => setScanKind('tv')}
-                      className={`px-2.5 py-1.5 text-xs font-medium rounded-lg border cursor-pointer ${
+                      className={`px-2 py-1.5 text-xs font-medium rounded-lg border cursor-pointer whitespace-nowrap ${
                         scanKind === 'tv'
                           ? 'bg-blue-600 text-white border-blue-500'
                           : 'bg-[#0e1219] text-slate-300 border-white/[0.1]'
@@ -521,7 +524,7 @@ export function BluetoothPairModal({
                     <button
                       type="button"
                       onClick={() => setScanKind('phone')}
-                      className={`px-2.5 py-1.5 text-xs font-medium rounded-lg border cursor-pointer ${
+                      className={`px-2 py-1.5 text-xs font-medium rounded-lg border cursor-pointer whitespace-nowrap ${
                         scanKind === 'phone'
                           ? 'bg-blue-600 text-white border-blue-500'
                           : 'bg-[#0e1219] text-slate-300 border-white/[0.1]'
@@ -531,8 +534,19 @@ export function BluetoothPairModal({
                     </button>
                     <button
                       type="button"
+                      onClick={() => setScanKind('audio')}
+                      className={`px-2 py-1.5 text-xs font-medium rounded-lg border cursor-pointer whitespace-nowrap ${
+                        scanKind === 'audio'
+                          ? 'bg-blue-600 text-white border-blue-500'
+                          : 'bg-[#0e1219] text-slate-300 border-white/[0.1]'
+                      }`}
+                    >
+                      {dict.pair.kindAudio}
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setScanKind('ble_real')}
-                      className={`px-2.5 py-1.5 text-xs font-medium rounded-lg border cursor-pointer ${
+                      className={`px-2 py-1.5 text-xs font-medium rounded-lg border cursor-pointer whitespace-nowrap ${
                         scanKind === 'ble_real'
                           ? 'bg-blue-600 text-white border-blue-500'
                           : 'bg-[#0e1219] text-slate-300 border-white/[0.1]'

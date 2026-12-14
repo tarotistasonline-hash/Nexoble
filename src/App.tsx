@@ -481,6 +481,7 @@ function NexoBleApp() {
   const [isSendingCommand, setIsSendingCommand] = useState(false);
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [isDialoguing, setIsDialoguing] = useState(false);
+  const [restartingDeviceId, setRestartingDeviceId] = useState<string | null>(null);
   const [autoOptimizeEnabled, setAutoOptimizeEnabled] = useState(false);
   const [userActivity, setUserActivity] = useState(() => dict.command.activities[0]);
   useEffect(() => {
@@ -793,7 +794,13 @@ function NexoBleApp() {
         if (!snapshots[target.id]) {
           snapshots[target.id] = { ...target.state };
         }
-        await applyStateChanges(target.id, action.changes, originLabel, 'TX');
+        const { restart, ...stateChanges } = action.changes || {};
+        if (Object.keys(stateChanges).length > 0) {
+          await applyStateChanges(target.id, stateChanges, originLabel, 'TX');
+        }
+        if (restart) {
+          void handleRestartDevice(target.id);
+        }
       }
     }
     return snapshots;
@@ -840,6 +847,53 @@ function NexoBleApp() {
       setTimeout(() => {
         void handleRunAutonomous();
       }, 250);
+    }
+  }
+
+  async function handleRestartDevice(deviceId: string) {
+    const target = devicesRef.current.find((d) => d.id === deviceId);
+    if (!target || restartingDeviceId === deviceId) return;
+
+    setRestartingDeviceId(deviceId);
+    setBannerNotice(null);
+    try {
+      if (target.connected) {
+        await applyStateChanges(deviceId, { power: false }, dict.origins.restartStart, 'TX');
+        await new Promise((resolve) => setTimeout(resolve, 900));
+        await applyStateChanges(deviceId, { power: true }, dict.origins.restartComplete, 'TX');
+      } else {
+        if (target.isPhysicalBLE || target.isClassicSerial) {
+          disconnectPhysicalBle(deviceId);
+        }
+        setDevices((prev) =>
+          prev.map((d) =>
+            d.id === deviceId
+              ? {
+                  ...d,
+                  connected: d.bridgeCode ? false : true,
+                  ...(d.bridgeCode ? { autoReconnect: true } : {}),
+                  state: { ...d.state, power: true },
+                  lastSyncAt: nowTime(),
+                }
+              : d
+          )
+        );
+        appendLog({
+          direction: 'RX',
+          deviceId,
+          deviceName: target.name,
+          characteristic: target.bridgeCode ? `Internet Bridge (${target.bridgeCode})` : '0x1800 · GATT Reset',
+          payload: 'RST_LINK',
+          summary: `${dict.origins.restartComplete}: ${target.name}`,
+        });
+      }
+
+      setBannerNotice({
+        type: 'info',
+        text: fmt(dict.banners.deviceRestarted, { name: target.name }),
+      });
+    } finally {
+      setRestartingDeviceId((prev) => (prev === deviceId ? null : prev));
     }
   }
 
@@ -1137,12 +1191,18 @@ function NexoBleApp() {
     const suggestion = msg?.suggestions?.find((s) => s.id === suggestionId);
     if (!suggestion || !suggestion.changes || suggestion.applied) return;
 
-    await applyStateChanges(
-      suggestion.deviceId,
-      suggestion.changes,
-      `${dict.origins.aiSuggestion}: ${suggestion.title}`,
-      'TX'
-    );
+    const { restart, ...stateChanges } = suggestion.changes;
+    if (Object.keys(stateChanges).length > 0) {
+      await applyStateChanges(
+        suggestion.deviceId,
+        stateChanges,
+        `${dict.origins.aiSuggestion}: ${suggestion.title}`,
+        'TX'
+      );
+    }
+    if (restart) {
+      void handleRestartDevice(suggestion.deviceId);
+    }
 
     setMessages((prev) =>
       prev.map((m) =>
@@ -1578,12 +1638,14 @@ function NexoBleApp() {
               device={selectedDevice}
               onUpdateState={(id, changes, label) => void applyStateChanges(id, changes, label)}
               onToggleConnection={(id) => void handleToggleConnection(id)}
+              onRestartDevice={(id) => void handleRestartDevice(id)}
               onRemoveDevice={handleRemoveDevice}
               onRunAutonomous={() => void handleRunAutonomous()}
               onOpenDialogue={() => setActiveTab('dialogue')}
               onOpenControl={() => setActiveTab('control')}
               onAssignDelegatedAI={handleAssignDelegatedAI}
               isOptimizing={isOptimizing}
+              isRestarting={restartingDeviceId === selectedDevice.id}
             />
           )}
 

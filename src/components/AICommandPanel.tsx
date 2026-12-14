@@ -41,21 +41,36 @@ export function AICommandPanel({
   const connectedDevices = devices.filter((d) => d.connected);
   const firstTv = connectedDevices.find((d) => d.kind === 'tv');
   const firstPhone = connectedDevices.find((d) => d.kind === 'phone');
+  const firstAudio = connectedDevices.find((d) => d.kind === 'audio');
+  const firstOther = connectedDevices.find((d) => d.kind === 'ble_real' || d.kind === 'light');
 
   const contextualQuickCommands: string[] = [];
   if (firstTv && firstPhone) {
     contextualQuickCommands.push(fmt(dict.command.quickTvPhone1, { tv: firstTv.name }));
     contextualQuickCommands.push(fmt(dict.command.quickTvPhone2, { phone: firstPhone.name }));
+  } else if (firstAudio) {
+    contextualQuickCommands.push(fmt(dict.command.quickAudio1, { audio: firstAudio.name }));
+    contextualQuickCommands.push(fmt(dict.command.quickAudio2, { audio: firstAudio.name }));
   } else if (firstTv) {
     contextualQuickCommands.push(fmt(dict.command.quickTv1, { tv: firstTv.name }));
     contextualQuickCommands.push(fmt(dict.command.quickTv2, { tv: firstTv.name }));
   } else if (firstPhone) {
     contextualQuickCommands.push(fmt(dict.command.quickPhone1, { phone: firstPhone.name }));
     contextualQuickCommands.push(fmt(dict.command.quickPhone2, { phone: firstPhone.name }));
+  } else if (firstOther) {
+    contextualQuickCommands.push(fmt(dict.command.quickOther1, { device: firstOther.name }));
+  }
+  if (firstAudio && (firstTv || firstPhone) && contextualQuickCommands.length < 3) {
+    contextualQuickCommands.push(fmt(dict.command.quickAudio1, { audio: firstAudio.name }));
   }
   if (connectedDevices.length > 0 && contextualQuickCommands.length < 4) {
     contextualQuickCommands.push(
       fmt(dict.command.quickAll, { names: connectedDevices.map((d) => d.name).join(', ') })
+    );
+  }
+  if (connectedDevices.length > 0 && contextualQuickCommands.length < 4) {
+    contextualQuickCommands.push(
+      fmt(dict.command.quickRestart, { device: connectedDevices[0].name })
     );
   }
 

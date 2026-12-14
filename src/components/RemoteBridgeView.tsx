@@ -23,7 +23,7 @@ interface RememberedRemoteSession {
   remoteToken: string;
   deviceName: string;
   brandModel: string;
-  kind: 'phone' | 'tv';
+  kind: 'phone' | 'tv' | 'audio' | 'ble_real';
   hasInstalledAI: boolean;
   aiName: string;
   autoReconnect: boolean;
@@ -40,7 +40,14 @@ function loadRememberedSession(): RememberedRemoteSession | null {
       remoteToken: parsed.remoteToken,
       deviceName: parsed.deviceName || 'Mi Equipo',
       brandModel: parsed.brandModel || 'Dispositivo Web',
-      kind: parsed.kind === 'tv' ? 'tv' : 'phone',
+      kind:
+        parsed.kind === 'tv'
+          ? 'tv'
+          : parsed.kind === 'audio'
+            ? 'audio'
+            : parsed.kind === 'ble_real'
+              ? 'ble_real'
+              : 'phone',
       hasInstalledAI: typeof parsed.hasInstalledAI === 'boolean' ? parsed.hasInstalledAI : true,
       aiName: parsed.aiName || 'Asistente Remoto IA',
       autoReconnect: parsed.autoReconnect !== false,
@@ -61,7 +68,9 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
   const [brandModel, setBrandModel] = useState(
     matchesRemembered && remembered ? remembered.brandModel : dict.remote.brandDetecting
   );
-  const [kind, setKind] = useState<'phone' | 'tv'>(matchesRemembered && remembered ? remembered.kind : 'phone');
+  const [kind, setKind] = useState<'phone' | 'tv' | 'audio' | 'ble_real'>(
+    matchesRemembered && remembered ? remembered.kind : 'phone'
+  );
   const [hasInstalledAI, setHasInstalledAI] = useState(
     matchesRemembered && remembered ? remembered.hasInstalledAI : true
   );
@@ -114,7 +123,7 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
     token: string | null;
     name: string;
     brand: string;
-    targetKind: 'phone' | 'tv';
+    targetKind: 'phone' | 'tv' | 'audio' | 'ble_real';
     aiEnabled: boolean;
     targetAiName: string;
     silentWaitOn404?: boolean;
@@ -125,7 +134,15 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
     setJoining(true);
     setErrorMsg(null);
     try {
-      const resolvedName = params.name.trim() || (params.targetKind === 'tv' ? dict.common.myTv : dict.common.myPhone);
+      const resolvedName =
+        params.name.trim() ||
+        (params.targetKind === 'tv'
+          ? dict.common.myTv
+          : params.targetKind === 'audio'
+            ? dict.pair.kindAudio
+            : params.targetKind === 'ble_real'
+              ? dict.pair.kindOther
+              : dict.common.myPhone);
       const resolvedBrand = params.brand.trim() || dict.common.webDevice;
       const resolvedAiName = params.targetAiName.trim() || dict.common.remoteAiDefault;
       const res = await fetch('/api/bridge/join', {
@@ -418,7 +435,7 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
                 className="w-full px-3 py-2 text-sm bg-[#090c11] text-slate-100 border border-white/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
               <div className="flex flex-wrap gap-1.5 mt-2">
-                {['Samsung Galaxy', 'Xiaomi', 'Motorola', 'iPhone', 'LG Smart TV', 'Samsung TV'].map((brand) => (
+                {['Samsung Galaxy', 'Xiaomi', 'Motorola', 'iPhone', 'LG Smart TV', 'Samsung TV', 'JBL / Sony Audio', 'Tablet / PC'].map((brand) => (
                   <button
                     key={brand}
                     type="button"
@@ -428,6 +445,8 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
                         setDeviceName(brand);
                       }
                       if (brand.includes('TV')) setKind('tv');
+                      else if (brand.includes('Audio')) setKind('audio');
+                      else if (brand.includes('Tablet')) setKind('ble_real');
                       else setKind('phone');
                     }}
                     className="px-2.5 py-1 text-[11px] font-medium rounded-md border border-white/[0.08] bg-[#090c11] text-slate-300 hover:bg-white/[0.06] cursor-pointer"
@@ -478,6 +497,30 @@ export function RemoteBridgeView({ initialCode, onExitRemoteMode }: RemoteBridge
                   >
                     <Tv className="w-3.5 h-3.5" />
                     <span>{dict.remote.kindTv}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setKind('audio')}
+                    className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border cursor-pointer ${
+                      kind === 'audio'
+                        ? 'bg-blue-600 text-white border-blue-500'
+                        : 'bg-[#090c11] text-slate-300 border-white/[0.1]'
+                    }`}
+                  >
+                    <Volume2 className="w-3.5 h-3.5" />
+                    <span>{dict.pair.kindAudio}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setKind('ble_real')}
+                    className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border cursor-pointer ${
+                      kind === 'ble_real'
+                        ? 'bg-blue-600 text-white border-blue-500'
+                        : 'bg-[#090c11] text-slate-300 border-white/[0.1]'
+                    }`}
+                  >
+                    <Laptop className="w-3.5 h-3.5" />
+                    <span>{dict.pair.kindOther}</span>
                   </button>
                 </div>
               </div>

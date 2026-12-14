@@ -62,7 +62,7 @@ export interface GattLogEntry {
 export interface AIAction {
   deviceId: string;
   deviceName: string;
-  changes: Partial<DeviceState>;
+  changes: Partial<DeviceState> & { restart?: boolean };
   reason: string;
 }
 
@@ -73,7 +73,7 @@ export interface OptimizationSuggestion {
   category: string;
   title: string;
   recommendation: string;
-  changes?: Partial<DeviceState>;
+  changes?: Partial<DeviceState> & { restart?: boolean };
   applied?: boolean;
 }
 
