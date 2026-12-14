@@ -140,10 +140,11 @@ function buildLineSpacing(
   fontSizePx: number
 ): ComputedLine {
   const chars = Array.from(line);
-  const gaps = Math.max(1, chars.length - 1);
+  const charGaps = Math.max(1, chars.length - 1);
+  const spaceCount = (line.match(/ /g) || []).length;
   const deficit = Math.max(0, containerWidth - naturalWidth);
 
-  if (deficit <= 1 || gaps === 0) {
+  if (deficit <= 1 || charGaps === 0) {
     return {
       text: line,
       letterSpacingPx: 0,
@@ -151,20 +152,19 @@ function buildLineSpacing(
     };
   }
 
-  // Reserve a gentle ~6-10% horizontal stretch for micro-scale, and bridge the rest smoothly via tracking
-  const maxTracking = Math.min(fontSizePx * 0.55, 11);
-  const targetScaleFactor = deficit > containerWidth * 0.28 ? 1.11 : 1.065;
-  const desiredTrackingBudget =
-    deficit <= containerWidth * 0.1
-      ? deficit * 0.6
-      : Math.max(deficit * 0.68, containerWidth / targetScaleFactor - naturalWidth);
+  // Aim to cover ~94% of the deficit via word/letter spacing, leaving a clean micro-scale (~1.01-1.05) for flush right alignment
+  const targetGapFill = Math.max(0, deficit - containerWidth * 0.035);
+  const maxTracking = Math.min(fontSizePx * 0.28, 7.5);
+  const rawLetterSpacing = Math.min(maxTracking, (targetGapFill * 0.45) / charGaps);
+  const letterSpacingPx = Math.max(0, rawLetterSpacing);
 
-  const letterSpacingPx = Math.max(0, Math.min(maxTracking, desiredTrackingBudget / gaps));
-
-  // Keep word spacing proportionate and compact so words stay distinct without ugly white holes
-  const wordSpacingPx = line.includes(' ')
-    ? Math.max(0, Math.min(6, letterSpacingPx * 0.7))
-    : 0;
+  const usedByTracking = letterSpacingPx * charGaps;
+  const remainingForWords = Math.max(0, targetGapFill - usedByTracking);
+  const maxWordSpacing = Math.min(fontSizePx * 0.85, 22);
+  const wordSpacingPx =
+    spaceCount > 0
+      ? Math.max(0, Math.min(maxWordSpacing, remainingForWords / spaceCount))
+      : 0;
 
   return {
     text: line,
@@ -208,13 +208,14 @@ export function JustifiedHeadline({
     // Choose minimal comfortable line count at baseFontSize
     let chosenFontSize = baseFontSize;
     let bestPartition: { lines: string[]; widths: number[] } | null = null;
+    let fallbackPartition: { lines: string[]; widths: number[] } | null = null;
 
     const singleLineThreshold = as === 'h1' ? 0.99 : 1.06;
 
     if (fullWidthAtBase <= containerWidth * singleLineThreshold) {
       bestPartition = { lines: [text.trim()], widths: [fullWidthAtBase] };
     } else {
-      const maxLines = Math.min(tokens.length, 4);
+      const maxLines = Math.min(tokens.length, 8);
       for (let k = 2; k <= maxLines; k++) {
         const candidate = findBalancedPartition(
           tokens,
@@ -224,19 +225,26 @@ export function JustifiedHeadline({
           (s) => measureTextWidth(ctx, makeFont(baseFontSize), s)
         );
         if (candidate) {
+          if (!fallbackPartition) {
+            fallbackPartition = candidate;
+          }
           const minW = Math.min(...candidate.widths);
-          // Accept k lines if shortest line is at least 55% of width, or if it's our last option
-          if (minW >= containerWidth * 0.55 || k === maxLines) {
+          // Accept k lines if shortest line is at least 58% of width, or if it's our last option
+          if (minW >= containerWidth * 0.58 || k === maxLines) {
             bestPartition = candidate;
             break;
           }
         }
       }
 
+      if (!bestPartition && fallbackPartition) {
+        bestPartition = fallbackPartition;
+      }
+
       // Gently nudge font size up slightly if multi-line fills <84% of container so no line stretches awkwardly
       if (bestPartition && bestPartition.lines.length >= 2) {
         const targetK = bestPartition.lines.length;
-        const maxAllowedFont = Math.min(as === 'h1' ? 40 : 24, Math.round(baseFontSize * 1.26));
+        const maxAllowedFont = Math.min(as === 'h1' ? 40 : 24, Math.round(baseFontSize * 1.24));
         for (let fs = Math.round(baseFontSize) + 1; fs <= maxAllowedFont; fs++) {
           const upscaled = findBalancedPartition(
             tokens,
@@ -299,7 +307,9 @@ export function JustifiedHeadline({
     const el = containerRef.current;
     if (!el || !layout) return;
 
-    const targetW = el.clientWidth;
+    const cs = getComputedStyle(el);
+    const targetW =
+      el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
     if (targetW < 120) return;
 
     layout.lines.forEach((_line, idx) => {
@@ -309,8 +319,8 @@ export function JustifiedHeadline({
       const measuredW = span.getBoundingClientRect().width;
       if (measuredW > 0) {
         const scaleX = targetW / measuredW;
-        // Clamp extreme distortion while keeping crisp flush alignment
-        const safeScale = Math.max(0.85, Math.min(1.22, scaleX));
+        // Guarantee flush right margin without excessive distortion
+        const safeScale = Math.max(0.85, Math.min(1.6, scaleX));
         span.style.transform = `scaleX(${safeScale.toFixed(5)})`;
       }
     });

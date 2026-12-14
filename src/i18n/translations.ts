@@ -21,9 +21,9 @@ export function interpolate(
 const es = {
   locale: 'es-ES',
   seo: {
-    title: 'DialogIA — Diálogo IA sobre cualquier tema, Audio, TV y más',
+    title: 'DialogIA — Diálogo con IAs en varios idiomas conectando dispositivos',
     description:
-      'Propón cualquier tema de interés general o particular para escuchar dialogar a las IAs y, además, recibe asesoría, mejora la configuración, detecta fallas, reinicia o delega una IA a celulares, Smart TV, equipos de audio y otros dispositivos.',
+      'Dialoga con IAs sobre cualquier tema y en varios idiomas conectando tus dispositivos o los de un amigo o familiar, quien también puede proponer debates. Además recibe asesoría, mejora la configuración, detecta fallas, reinicia o delega una IA.',
     ogLocale: 'es_ES',
     imageAlt: 'DialogIA — Dos inteligencias artificiales dialogando entre dispositivos',
   },
@@ -55,16 +55,16 @@ const es = {
     pairDevice: 'Vincular equipo',
   },
   hero: {
-    eyebrow: 'Diálogo IA libre · Asesoría, configuración e IA delegada',
-    title: 'Dialoga con las IAs sobre cualquier tema y conecta tus dispositivos',
+    eyebrow: 'Diálogo IA multilingüe · Amigos, familia, asesoría y dispositivos',
+    title: 'Dialoga con IAs sobre cualquier tema y en varios idiomas conectando tus dispositivos o los de un amigo',
     subtitle:
-      'En principio, las inteligencias artificiales pueden dialogar en voz alta sobre cualquier tema de interés general o particular que les propongas. Y como si fuera poco, al conectar tus propios equipos por Bluetooth o código privado —celulares, Smart TV, equipos de audio, auriculares, tablets, relojes o PCs— también te asesoran, ajustan su configuración, detectan fallas, los reinician y hasta puedes delegarle una IA propia a los que no la tengan.',
+      'En principio, las inteligencias artificiales pueden dialogar en voz alta y en varios idiomas sobre cualquier tema de interés general o particular —ya sea con tus dispositivos o conectando el de un amigo o familiar, quien también puede intervenir y proponer temas de debate. Además, sobre celulares, Smart TV, equipos de audio, auriculares, tablets, relojes o PCs autorizados, te asesoran, ajustan su configuración, detectan fallas, los reinician y hasta permiten delegar una IA a los que no la tengan.',
     pairCta: 'Vincular dispositivo ahora',
     receiverCta: 'Entrar en Modo Receptor',
-    dialogueEyebrow: 'Experiencia principal · Diálogo IA ↔ IA sobre cualquier tema',
-    dialogueTitle: 'Conversaciones libres, asesoría técnica e IA delegada en voz alta',
+    dialogueEyebrow: 'Experiencia principal · Diálogo IA ↔ IA en varios idiomas',
+    dialogueTitle: 'Debates libres con amigos o familia, asesoría técnica e IA delegada',
     dialogueBody:
-      'Propón cualquier tema de interés general o particular para escuchar dialogar a las IAs, o pídeles que te asesoren y apliquen mejoras de configuración y detección de fallas. Si tu equipo de audio, Smart TV o accesorio no trae IA propia, puedes delegarle una desde DialogIA.',
+      'Propón cualquier tema de interés general o particular —tú o la persona con cuyo dispositivo te conectes— para escuchar dialogar a las IAs en distintos idiomas, o pide asesoría, cambios de configuración y detección de fallas. Si un equipo de audio, Smart TV o accesorio no trae IA propia, puedes delegarle una desde DialogIA.',
     dialogueCta: 'Vincular para dialogar',
     logsEyebrow: 'Respaldo · Registro GATT',
     logsTitle: 'Registro GATT en vivo de cada comando, falla o reinicio',
@@ -257,7 +257,7 @@ const es = {
   },
   command: {
     title: 'Control IA, Configuración y Fallas',
-    actingOn: 'Solo actuará sobre tus equipos conectados: {names}',
+    actingOn: 'Actuará únicamente sobre los equipos conectados que autorices: {names}',
     noConnected: 'No hay ningún equipo conectado todavía',
     activeCount: '{count} activos',
     clearHistory: 'Borrar historial',
@@ -316,7 +316,7 @@ const es = {
   dialogue: {
     title: 'Diálogo entre Inteligencias Artificiales',
     subtitle:
-      'Propón cualquier tema de interés general o particular para que Nexo IA converse con la IA del dispositivo (propia o delegada), y además obtén asesoría, cambios de configuración y detección de fallas.',
+      'Propón cualquier tema de interés general o particular en el idioma que prefieras —tú o un amigo/familiar conectado— para que Nexo IA converse con la IA del dispositivo (propia o delegada), además de asesorar, configurar y detectar fallas.',
     transportBt: 'Bluetooth',
     transportNet: 'Internet',
     transportHybrid: 'Híbrido',
@@ -358,7 +358,7 @@ const es = {
     seePlans: 'Ver planes',
     emptyTitle: 'Propón cualquier tema para dialogar',
     emptyBody:
-      'Escribe o habla con el micrófono sobre un tema de interés general o particular, pide asesoría técnica o elige una sugerencia de la izquierda para escuchar conversar a ambas IAs.',
+      'Escribe o habla con el micrófono sobre cualquier tema de interés general o particular —tú o la persona con la que conectaste el equipo— pide asesoría técnica o elige una sugerencia de la izquierda.',
     stopMsgAria: 'Detener audio',
     hearMsgAria: 'Escuchar mensaje',
     stopShort: 'Detener',
@@ -366,7 +366,7 @@ const es = {
     consensusTitle: 'Acuerdo entre ambas inteligencias',
     applied: 'Aplicado',
     applyAgreed: 'Aplicar cambios acordados',
-    topicPlaceholder: 'Propón cualquier tema general, particular o de configuración para {aiName}...',
+    topicPlaceholder: 'Propón un tema de debate (tú o un amigo/familiar) para {aiName}...',
     dialoguing: 'Dialogando...',
     exchangeIdeas: 'Intercambiar ideas',
     audioErrQuota:
@@ -389,19 +389,19 @@ const es = {
     micFailed: 'No se pudo transcribir el audio. Inténtalo de nuevo.',
   },
   pair: {
-    title: 'Vincular tu propio dispositivo',
+    title: 'Vincular dispositivo autorizado',
     closeAria: 'Cerrar ventana',
     tabBt: 'Bluetooth',
     tabNet: 'Vía Internet (Código privado)',
     subBle: 'Bluetooth BLE (GATT)',
     subSpp: 'Bluetooth Clásico (Puerto SPP)',
-    bleFilterTitle: 'Filtrar tu TV, celular, equipo de audio u otro dispositivo (Bluetooth BLE)',
+    bleFilterTitle: 'Filtrar tu TV, celular, equipo de audio o el de un amigo (Bluetooth BLE)',
     bleFilterBody:
-      'Escribe la marca o el nombre exacto de tu equipo (por ejemplo Samsung, LG, JBL, Sony o Bose) para no ver equipos de vecinos. Si conectas dos celulares Android y el segundo no aparece en BLE, usa la pestaña Vía Internet (Código privado).',
-    bleNameLabel: 'Nombre o marca de tu dispositivo',
+      'Escribe la marca o el nombre exacto del equipo autorizado (por ejemplo Samsung, LG, JBL, Sony o Bose) para no ver dispositivos ajenos. Si conectas el celular de un amigo o familiar por Internet, usa la pestaña Vía Internet (Código privado).',
+    bleNameLabel: 'Nombre o marca del dispositivo',
     bleNamePlaceholder: 'Ej. Samsung, LG, Sony, JBL, Bose, Galaxy, Pixel...',
     unfilteredCheck:
-      'Buscar sin filtro de marca (veré la lista del navegador y elegiré únicamente mi equipo propio)',
+      'Buscar sin filtro de marca (veré la lista del navegador y elegiré únicamente el equipo autorizado)',
     sppTitle: 'Alternativa por Bluetooth Clásico (Puerto Serial SPP / COM)',
     sppBody:
       'Si ya emparejaste tu celular, equipo de audio o dispositivo en los Ajustes de Bluetooth de tu sistema (Windows/Mac/Linux) y expone un puerto serie Bluetooth (SPP / RFCOMM), Chrome/Edge puede conectarse directamente al puerto COM que tú elijas.',
@@ -452,16 +452,16 @@ const es = {
     brandModelLabel: 'Marca / modelo:',
     withAi: 'Con {aiName}',
     noAi: 'Sin IA propia',
-    confirmMine: 'Confirmar que es mío y agregar',
-    rejectNotMine: 'No es mío · Rechazar y cerrar',
+    confirmMine: 'Confirmar autorización y agregar',
+    rejectNotMine: 'No autorizado · Rechazar y cerrar',
     waitingDevice:
-      'Esperando que abras el enlace desde tu celular, Smart TV, equipo de audio o navegador en la sala {code}...',
-    receiverQuestion: '¿Estás abriendo la app desde el dispositivo que quieres controlar?',
+      'Esperando que abras el enlace desde tu celular, Smart TV, equipo de audio o el dispositivo de un amigo/familiar en la sala {code}...',
+    receiverQuestion: '¿Estás abriendo la app desde el dispositivo que quieres enlazar?',
     reconnectAs: 'Reconectar automático como {name} (Sala {code})',
-    joinCodePlaceholder: 'Pega el código de 8 letras de tu otro equipo',
+    joinCodePlaceholder: 'Pega el código de 8 letras del otro dispositivo',
     receiverBtn: 'Modo receptor',
     privacyNote:
-      'DialogIA nunca modifica ni se conecta a dispositivos que tú no hayas autorizado expresamente.',
+      'DialogIA nunca modifica ni se conecta a dispositivos sin autorización expresa tuya o del amigo/familiar que comparta la sala.',
     errBleFailed: 'No se pudo completar el emparejamiento Bluetooth.',
     errSppFailed: 'No se pudo abrir el puerto Bluetooth clásico (SPP).',
     errRoomCreate: 'No se pudo generar el código de enlace.',
@@ -481,7 +481,7 @@ const es = {
     backToHost: 'Volver al controlador',
     title: 'Vincular este dispositivo por Internet',
     intro:
-      'Usa esta vista en tu otro celular o en el navegador de tu Smart TV. Solo se conecta a tu código de sala privado y muestra su marca y modelo para confirmar que es tu equipo.',
+      'Usa esta vista en otro celular (tuyo o de un amigo o familiar que participe en el diálogo) o en el navegador de una Smart TV. Solo se conecta con el código privado de sala y permite proponer temas o confirmar la conexión.',
     waitingNotice:
       'Vínculo recordado (Sala {code}). Esperando a que DialogIA esté abierto en tu controlador principal para reconectar automáticamente...',
     changeCode: 'Cambiar código',
@@ -695,9 +695,9 @@ export type TranslationDict = typeof es;
 const en: TranslationDict = {
   locale: 'en-US',
   seo: {
-    title: 'DialogIA — AI Dialogue on Any Topic, Audio, TV & More',
+    title: 'DialogIA — AI Dialogue in Multiple Languages Across Devices',
     description:
-      'Propose any general or personal topic to hear AIs converse aloud—plus get advice, adjust settings, detect faults, restart, or delegate an AI to phones, Smart TVs, audio systems, and other devices.',
+      'Converse with AIs on any topic in multiple languages by connecting your devices or a friend’s or family member’s—who can also join and propose debate topics—plus get advice, adjust settings, detect faults, restart, or delegate an AI.',
     ogLocale: 'en_US',
     imageAlt: 'DialogIA — Two artificial intelligences conversing across devices',
   },
@@ -729,16 +729,16 @@ const en: TranslationDict = {
     pairDevice: 'Pair device',
   },
   hero: {
-    eyebrow: 'Free-topic AI dialogue · Advice, configuration & delegated AI',
-    title: 'Discuss any topic with AIs and connect your devices',
+    eyebrow: 'Multilingual AI dialogue · Friends, family, advice & devices',
+    title: 'Discuss any topic with AIs in multiple languages by connecting your devices or a friend’s',
     subtitle:
-      'First and foremost, the AIs can converse aloud on any general or personal topic you propose. And on top of that, when you link your own devices via Bluetooth or private code—phones, Smart TVs, audio systems, headphones, tablets, watches, or PCs—they also advise you, apply configuration changes, detect faults, restart them, and even delegate an AI to devices that lack one.',
+      'First and foremost, the AIs can converse aloud in multiple languages on any general or personal topic—whether using your own devices or connecting a friend’s or family member’s device, who can also join in and propose debate topics. Plus, across authorized phones, Smart TVs, audio systems, headphones, tablets, watches, or PCs, they advise you, adjust settings, detect faults, restart them, and even delegate an AI to devices without one.',
     pairCta: 'Pair a device now',
     receiverCta: 'Enter Receiver Mode',
-    dialogueEyebrow: 'Core experience · Open-topic AI ↔ AI Voice Dialogue',
-    dialogueTitle: 'Free-topic dialogue, technical advice & delegated AI aloud',
+    dialogueEyebrow: 'Core experience · Multilingual AI ↔ AI Voice Dialogue',
+    dialogueTitle: 'Open debates with friends or family, tech advice & delegated AI',
     dialogueBody:
-      'Propose any general or personal topic to hear the AIs converse, or ask them for advice, configuration tweaks, and fault checks. If your audio gear, Smart TV, or accessory has no built-in AI, you can delegate one right from DialogIA.',
+      'Propose any general or personal topic—you or the friend/relative whose device you linked—to hear the AIs debate in different languages, or ask for advice, setting tweaks, and fault checks. If an audio unit, Smart TV, or accessory lacks built-in AI, delegate one right in DialogIA.',
     dialogueCta: 'Pair to converse',
     logsEyebrow: 'Audit · GATT Log',
     logsTitle: 'Live GATT log of every command, diagnostic, and restart',
@@ -931,7 +931,7 @@ const en: TranslationDict = {
   },
   command: {
     title: 'AI Control, Settings & Fault Check',
-    actingOn: 'Acts only on your connected devices: {names}',
+    actingOn: 'Acts only on the connected devices you authorize: {names}',
     noConnected: 'No device connected yet',
     activeCount: '{count} active',
     clearHistory: 'Clear history',
@@ -990,7 +990,7 @@ const en: TranslationDict = {
   dialogue: {
     title: 'Dialogue Between Artificial Intelligences',
     subtitle:
-      'Propose any general or personal topic so Nexo AI can converse with the device’s AI (built-in or delegated)—plus get advice, configuration changes, and fault detection.',
+      'Propose any general or personal topic in your chosen language—you or a connected friend or family member—so Nexo AI converses with the device’s built-in or delegated AI, plus offers advice, settings tweaks, and fault checks.',
     transportBt: 'Bluetooth',
     transportNet: 'Internet',
     transportHybrid: 'Hybrid',
@@ -1032,7 +1032,7 @@ const en: TranslationDict = {
     seePlans: 'View plans',
     emptyTitle: 'Propose any topic to start conversing',
     emptyBody:
-      'Type or speak with the microphone about any general or personal topic, ask for technical advice, or pick a suggestion on the left to hear both AIs talk.',
+      'Type or speak with the microphone about any general or personal topic—from you or the friend/relative linked to this session—ask for technical advice, or pick a suggestion on the left.',
     stopMsgAria: 'Stop audio',
     hearMsgAria: 'Listen to message',
     stopShort: 'Stop',
@@ -1040,7 +1040,7 @@ const en: TranslationDict = {
     consensusTitle: 'Agreement between both intelligences',
     applied: 'Applied',
     applyAgreed: 'Apply agreed changes',
-    topicPlaceholder: 'Propose any general, personal, or device topic for {aiName}...',
+    topicPlaceholder: 'Propose a debate topic (you or a friend/family member) for {aiName}...',
     dialoguing: 'Conversing...',
     exchangeIdeas: 'Exchange ideas',
     audioErrQuota:
@@ -1063,19 +1063,19 @@ const en: TranslationDict = {
     micFailed: 'Could not transcribe audio. Please try again.',
   },
   pair: {
-    title: 'Pair your own device',
+    title: 'Pair an authorized device',
     closeAria: 'Close modal',
     tabBt: 'Bluetooth',
     tabNet: 'Via Internet (Private code)',
     subBle: 'Bluetooth BLE (GATT)',
     subSpp: 'Classic Bluetooth (SPP Port)',
-    bleFilterTitle: 'Filter your TV, phone, audio gear, or other device (Bluetooth BLE)',
+    bleFilterTitle: 'Filter your or a friend’s TV, phone, audio gear, or device (Bluetooth BLE)',
     bleFilterBody:
-      'Enter your device’s brand or exact name (e.g. Samsung, LG, JBL, Sony, or Bose) so neighbors’ devices don’t clutter the list. When linking two Android phones, if the second doesn’t appear over BLE, use Via Internet (Private code).',
+      'Enter the authorized device’s brand or exact name (e.g. Samsung, LG, JBL, Sony, or Bose) to keep unrelated nearby devices out. To link a friend’s or family member’s phone over the Internet, use Via Internet (Private code).',
     bleNameLabel: 'Device name or brand',
     bleNamePlaceholder: 'e.g., Samsung, LG, Sony, JBL, Bose, Galaxy, Pixel...',
     unfilteredCheck:
-      'Scan without brand filter (I will pick only my own device from the browser prompt)',
+      'Scan without brand filter (I will pick only the authorized device from the browser prompt)',
     sppTitle: 'Classic Bluetooth alternative (SPP / COM Serial Port)',
     sppBody:
       'If you already paired your phone, audio unit, or device in system Bluetooth Settings (Windows/Mac/Linux) and it exposes a serial port (SPP / RFCOMM), Chrome/Edge can connect directly to that COM port.',
@@ -1126,14 +1126,14 @@ const en: TranslationDict = {
     brandModelLabel: 'Brand / model:',
     withAi: 'With {aiName}',
     noAi: 'No built-in AI',
-    confirmMine: 'Confirm it is mine & add',
-    rejectNotMine: 'Not mine · Reject & close',
-    waitingDevice: 'Waiting for you to open the link on your phone, Smart TV, audio device, or browser in room {code}...',
-    receiverQuestion: 'Are you opening this app on the device you want to control?',
+    confirmMine: 'Confirm authorization & add',
+    rejectNotMine: 'Not authorized · Reject & close',
+    waitingDevice: 'Waiting for you, a friend, or a relative to open the link on a phone, Smart TV, audio device, or browser in room {code}...',
+    receiverQuestion: 'Are you opening this app on the device to link in the session?',
     reconnectAs: 'Auto-reconnect as {name} (Room {code})',
-    joinCodePlaceholder: 'Paste the 8-character code from your other device',
+    joinCodePlaceholder: 'Paste the 8-character code from the other device',
     receiverBtn: 'Receiver mode',
-    privacyNote: 'DialogIA never connects to or modifies any device you have not explicitly authorized.',
+    privacyNote: 'DialogIA never connects to or modifies any device without explicit authorization from you or the friend/family member sharing the room.',
     errBleFailed: 'Could not complete Bluetooth pairing.',
     errSppFailed: 'Could not open the Classic Bluetooth (SPP) port.',
     errRoomCreate: 'Could not generate the link code.',
@@ -1153,7 +1153,7 @@ const en: TranslationDict = {
     backToHost: 'Back to controller',
     title: 'Link this device via Internet',
     intro:
-      'Use this view on your second phone or Smart TV browser. It only connects to your private room code and displays its brand and model so you can verify it is yours.',
+      'Use this view on a second phone (yours or a friend’s/family member’s joining the dialogue) or Smart TV browser. It connects only via your private room code to join the conversation or confirm the link.',
     waitingNotice:
       'Remembered link (Room {code}). Waiting for DialogIA to be open on your main controller to reconnect automatically...',
     changeCode: 'Change code',
@@ -1360,9 +1360,9 @@ const en: TranslationDict = {
 const pt: TranslationDict = {
   locale: 'pt-BR',
   seo: {
-    title: 'DialogIA — Diálogo IA sobre qualquer tema, Áudio, TV e mais',
+    title: 'DialogIA — Diálogo com IAs em vários idiomas conectando dispositivos',
     description:
-      'Proponha qualquer tema de interesse geral ou particular para ouvir as IAs dialogarem e, além disso, receba consultoria, ajuste configurações, detecte falhas, reinicie ou delegue uma IA para celulares, Smart TVs, áudio e outros dispositivos.',
+      'Dialogue com IAs sobre qualquer tema e em vários idiomas conectando seus dispositivos ou os de um amigo ou familiar, que também pode propor debates. Além disso receba consultoria, ajuste configurações, detecte falhas, reinicie ou delegue uma IA.',
     ogLocale: 'pt_BR',
     imageAlt: 'DialogIA — Duas inteligências artificiais dialogando entre dispositivos',
   },
@@ -1394,16 +1394,16 @@ const pt: TranslationDict = {
     pairDevice: 'Vincular aparelho',
   },
   hero: {
-    eyebrow: 'Diálogo IA livre · Consultoria, ajustes e IA delegada',
-    title: 'Converse com as IAs sobre qualquer tema e conecte seus dispositivos',
+    eyebrow: 'Diálogo IA multilíngue · Amigos, família, consultoria e dispositivos',
+    title: 'Dialogue com IAs sobre qualquer tema e em vários idiomas conectando seus dispositivos ou os de um amigo',
     subtitle:
-      'Antes de tudo, as inteligências artificiais podem dialogar em voz alta sobre qualquer tema de interesse geral ou particular que você propor. Além disso, ao conectar seus aparelhos por Bluetooth ou código privado —celulares, Smart TVs, equipamentos de áudio, fones, tablets, relógios ou PCs— elas também orientam você, ajustam configurações, detectam falhas, reiniciam e permitem delegar uma IA própria a equipamentos que não tenham.',
+      'Antes de tudo, as inteligências artificiais podem dialogar em voz alta e em vários idiomas sobre qualquer tema de interesse geral ou particular —seja com seus aparelhos ou conectando o de um amigo ou familiar, que também pode participar e propor debates. Além disso, em celulares, Smart TVs, equipamentos de áudio, fones, tablets, relógios ou PCs autorizados, elas orientam você, ajustam configurações, detectam falhas, reiniciam e permitem delegar uma IA a equipamentos que não tenham.',
     pairCta: 'Vincular dispositivo agora',
     receiverCta: 'Entrar no Modo Receptor',
-    dialogueEyebrow: 'Experiência principal · Diálogo IA ↔ IA sobre qualquer tema',
-    dialogueTitle: 'Conversas livres, consultoria técnica e IA delegada em voz alta',
+    dialogueEyebrow: 'Experiência principal · Diálogo IA ↔ IA em vários idiomas',
+    dialogueTitle: 'Debates livres com amigos ou família, consultoria técnica e IA delegada',
     dialogueBody:
-      'Proponha qualquer tema de interesse geral ou particular para ouvir as IAs conversarem, ou peça consultoria, melhorias de configuração e detecção de falhas. Se o seu equipamento de áudio, Smart TV ou acessório não tiver IA própria, você pode delegar uma pelo DialogIA.',
+      'Proponha qualquer tema de interesse geral ou particular —você ou a pessoa com quem conectou o aparelho— para ouvir as IAs conversarem em vários idiomas, ou peça consultoria, ajustes e detecção de falhas. Se um aparelho de áudio, Smart TV ou acessório não tiver IA própria, delegue uma pelo DialogIA.',
     dialogueCta: 'Vincular para dialogar',
     logsEyebrow: 'Registro · Log GATT',
     logsTitle: 'Registro GATT ao vivo de cada comando, diagnóstico e reinício',
@@ -1596,7 +1596,7 @@ const pt: TranslationDict = {
   },
   command: {
     title: 'Controle IA, Configuração e Falhas',
-    actingOn: 'Atuará apenas nos seus aparelhos conectados: {names}',
+    actingOn: 'Atuará apenas nos aparelhos conectados autorizados por você: {names}',
     noConnected: 'Nenhum aparelho conectado ainda',
     activeCount: '{count} ativos',
     clearHistory: 'Limpar histórico',
@@ -1655,7 +1655,7 @@ const pt: TranslationDict = {
   dialogue: {
     title: 'Diálogo entre Inteligências Artificiais',
     subtitle:
-      'Proponha qualquer tema de interesse geral ou particular para a Nexo IA conversar com a IA do dispositivo (própria ou delegada) e receba consultoria, ajustes de configuração e detecção de falhas.',
+      'Proponha qualquer tema de interesse geral ou particular no idioma escolhido —você ou um amigo/familiar conectado— para a Nexo IA conversar com a IA do aparelho (própria ou delegada), além de oferecer consultoria, ajustes e detecção de falhas.',
     transportBt: 'Bluetooth',
     transportNet: 'Internet',
     transportHybrid: 'Híbrido',
@@ -1697,7 +1697,7 @@ const pt: TranslationDict = {
     seePlans: 'Ver planos',
     emptyTitle: 'Proponha qualquer tema para conversar',
     emptyBody:
-      'Escreva ou fale pelo microfone sobre qualquer tema de interesse geral ou particular, peça consultoria técnica ou escolha uma sugestão à esquerda para ouvir as duas IAs.',
+      'Escreva ou fale pelo microfone sobre qualquer tema de interesse geral ou particular —você ou o amigo/familiar conectado— peça consultoria técnica ou escolha uma sugestão à esquerda.',
     stopMsgAria: 'Parar áudio',
     hearMsgAria: 'Ouvir mensagem',
     stopShort: 'Parar',
@@ -1705,7 +1705,7 @@ const pt: TranslationDict = {
     consensusTitle: 'Acordo entre as duas inteligências',
     applied: 'Aplicado',
     applyAgreed: 'Aplicar ajustes acordados',
-    topicPlaceholder: 'Proponha um tema geral, particular ou de configuração para {aiName}...',
+    topicPlaceholder: 'Proponha um tema de debate (você ou um amigo/familiar) para {aiName}...',
     dialoguing: 'Dialogando...',
     exchangeIdeas: 'Trocar ideias',
     audioErrQuota:
@@ -1727,19 +1727,19 @@ const pt: TranslationDict = {
     micFailed: 'Não foi possível transcrever o áudio. Tente novamente.',
   },
   pair: {
-    title: 'Vincular seu próprio dispositivo',
+    title: 'Vincular dispositivo autorizado',
     closeAria: 'Fechar janela',
     tabBt: 'Bluetooth',
     tabNet: 'Via Internet (Código privado)',
     subBle: 'Bluetooth BLE (GATT)',
     subSpp: 'Bluetooth Clássico (Porta SPP)',
-    bleFilterTitle: 'Filtre sua TV, celular, sistema de áudio ou outro aparelho (Bluetooth BLE)',
+    bleFilterTitle: 'Filtre sua TV, celular, sistema de áudio ou o de um amigo (Bluetooth BLE)',
     bleFilterBody:
-      'Digite a marca ou nome exato do aparelho (ex.: Samsung, LG, JBL, Sony ou Bose) para não listar aparelhos de vizinhos. Ao ligar dois celulares Android, se o segundo não aparecer em BLE, use Via Internet (Código privado).',
-    bleNameLabel: 'Nome ou marca do seu dispositivo',
+      'Digite a marca ou nome exato do aparelho autorizado (ex.: Samsung, LG, JBL, Sony ou Bose) para não listar aparelhos de desconhecidos. Para conectar o celular de um amigo ou familiar pela Internet, use Via Internet (Código privado).',
+    bleNameLabel: 'Nome ou marca do dispositivo',
     bleNamePlaceholder: 'Ex.: Samsung, LG, Sony, JBL, Bose, Galaxy, Pixel...',
     unfilteredCheck:
-      'Buscar sem filtro de marca (verei a lista do navegador e escolherei apenas meu próprio aparelho)',
+      'Buscar sem filtro de marca (verei a lista do navegador e escolherei apenas o aparelho autorizado)',
     sppTitle: 'Alternativa por Bluetooth Clássico (Porta Serial SPP / COM)',
     sppBody:
       'Se você já pareou o celular, equipamento de áudio ou dispositivo nas Configurações de Bluetooth do sistema (Windows/Mac/Linux) e ele expõe uma porta serial (SPP / RFCOMM), o Chrome/Edge pode conectar diretamente à porta COM escolhida.',
@@ -1790,14 +1790,14 @@ const pt: TranslationDict = {
     brandModelLabel: 'Marca / modelo:',
     withAi: 'Com {aiName}',
     noAi: 'Sem IA própria',
-    confirmMine: 'Confirmar que é meu e adicionar',
-    rejectNotMine: 'Não é meu · Recusar e fechar',
-    waitingDevice: 'Aguardando você abrir o link no seu celular, Smart TV, aparelho de áudio ou navegador na sala {code}...',
-    receiverQuestion: 'Está abrindo o app no dispositivo que deseja controlar?',
+    confirmMine: 'Confirmar autorização e adicionar',
+    rejectNotMine: 'Não autorizado · Recusar e fechar',
+    waitingDevice: 'Aguardando você, um amigo ou familiar abrir o link no celular, Smart TV, aparelho de áudio ou navegador na sala {code}...',
+    receiverQuestion: 'Está abrindo o app no dispositivo que deseja vincular?',
     reconnectAs: 'Reconectar automático como {name} (Sala {code})',
     joinCodePlaceholder: 'Cole o código de 8 letras do outro aparelho',
     receiverBtn: 'Modo receptor',
-    privacyNote: 'O DialogIA nunca altera nem se conecta a dispositivos que você não autorizou.',
+    privacyNote: 'O DialogIA nunca altera nem se conecta a dispositivos sem autorização expressa sua ou do amigo/familiar que compartilha a sala.',
     errBleFailed: 'Não foi possível concluir o pareamento Bluetooth.',
     errSppFailed: 'Não foi possível abrir a porta Bluetooth Clássico (SPP).',
     errRoomCreate: 'Não foi possível gerar o código de conexão.',
@@ -1817,7 +1817,7 @@ const pt: TranslationDict = {
     backToHost: 'Voltar ao controlador',
     title: 'Vincular este dispositivo pela Internet',
     intro:
-      'Use esta tela no seu outro celular ou navegador da Smart TV. Ela conecta apenas ao seu código privado e exibe marca e modelo para você confirmar que o aparelho é seu.',
+      'Use esta tela em outro celular (seu ou de um amigo/familiar participando do diálogo) ou navegador de Smart TV. Ela conecta apenas com seu código privado para participar do debate e confirmar a conexão.',
     waitingNotice:
       'Vínculo lembrado (Sala {code}). Aguardando o DialogIA estar aberto no controlador principal para reconectar automaticamente...',
     changeCode: 'Trocar código',
@@ -2029,9 +2029,9 @@ const pt: TranslationDict = {
 const fr: TranslationDict = {
   locale: 'fr-FR',
   seo: {
-    title: 'DialogIA — Dialogue IA sur tout sujet, Audio, TV et plus',
+    title: 'DialogIA — Dialogue avec des IA en plusieurs langues via vos appareils',
     description:
-      'Proposez tout sujet d’intérêt général ou particulier pour faire dialoguer les IA, tout en obtenant conseils, réglages, détection de pannes, redémarrage ou délégation d’IA sur mobiles, Smart TV, audio et autres appareils.',
+      'Dialoguez avec des IA sur tout sujet et en plusieurs langues en connectant vos appareils ou ceux d’un ami ou proche, qui peut aussi proposer des débats. Profitez en plus de conseils, réglages, détection de pannes, redémarrage et IA déléguée.',
     ogLocale: 'fr_FR',
     imageAlt: 'DialogIA — Deux intelligences artificielles dialoguant entre appareils',
   },
@@ -2063,16 +2063,16 @@ const fr: TranslationDict = {
     pairDevice: 'Associer un appareil',
   },
   hero: {
-    eyebrow: 'Dialogue IA libre · Conseils, réglages et IA déléguée',
-    title: 'Dialoguez avec les IA sur tout sujet et connectez vos appareils',
+    eyebrow: 'Dialogue IA multilingue · Amis, famille, conseils et appareils',
+    title: 'Dialoguez avec des IA sur tout sujet et en plusieurs langues en connectant vos appareils ou ceux d’un ami',
     subtitle:
-      'Avant tout, les intelligences artificielles peuvent dialoguer à voix haute sur tout sujet d’intérêt général ou particulier que vous proposez. Et en plus, en connectant vos appareils par Bluetooth ou code privé —mobiles, Smart TV, systèmes audio, casques, tablettes, montres ou PC— elles vous conseillent, ajustent leurs réglages, détectent les pannes, les redémarrent et permettent même de déléguer une IA aux appareils qui n’en ont pas.',
+      'Avant tout, les intelligences artificielles peuvent dialoguer à voix haute et en plusieurs langues sur tout sujet d’intérêt général ou particulier —avec vos propres appareils ou celui d’un ami ou proche, qui peut aussi intervenir et proposer des thèmes de débat. En plus, sur mobiles, Smart TV, audio, casques, tablettes, montres ou PC autorisés, elles vous conseillent, ajustent leurs réglages, détectent les pannes, redémarrent et délèguent une IA à ceux qui n’en ont pas.',
     pairCta: 'Associer un appareil',
     receiverCta: 'Passer en Mode Récepteur',
-    dialogueEyebrow: 'Expérience phare · Dialogue IA ↔ IA sur tout sujet',
-    dialogueTitle: 'Discussions libres, conseils techniques et IA déléguée à voix haute',
+    dialogueEyebrow: 'Expérience phare · Dialogue IA ↔ IA multilingue',
+    dialogueTitle: 'Débats libres avec amis ou famille, conseils techniques et IA déléguée',
     dialogueBody:
-      'Proposez tout sujet d’intérêt général ou particulier pour écouter les IA dialoguer, ou demandez des conseils, optimisations de réglages et diagnostics de panne. Si votre système audio, Smart TV ou accessoire n’a pas d’IA intégrée, déléguez-lui-en une dans DialogIA.',
+      'Proposez tout sujet d’intérêt général ou particulier —vous ou l’ami/proche connecté— pour écouter les IA débattre en plusieurs langues, ou demandez conseils, réglages et diagnostics de panne. Si un système audio, Smart TV ou accessoire n’a pas d’IA intégrée, déléguez-lui-en une dans DialogIA.',
     dialogueCta: 'Associer pour dialoguer',
     logsEyebrow: 'Historique · Registre GATT',
     logsTitle: 'Registre GATT en direct de chaque commande, diagnostic et redémarrage',
@@ -2265,7 +2265,7 @@ const fr: TranslationDict = {
   },
   command: {
     title: 'Contrôle IA, Réglages et Pannes',
-    actingOn: 'Agit uniquement sur vos appareils connectés : {names}',
+    actingOn: 'Agit uniquement sur les appareils connectés autorisés : {names}',
     noConnected: 'Aucun appareil connecté pour l’instant',
     activeCount: '{count} actifs',
     clearHistory: 'Effacer l’historique',
@@ -2324,7 +2324,7 @@ const fr: TranslationDict = {
   dialogue: {
     title: 'Dialogue entre Intelligences Artificielles',
     subtitle:
-      'Proposez tout sujet d’intérêt général ou particulier pour faire dialoguer Nexo IA avec l’IA de l’appareil (intégrée ou déléguée), tout en profitant de conseils, réglages et détection de pannes.',
+      'Proposez tout sujet d’intérêt général ou particulier dans la langue souhaitée —vous ou un ami/proche connecté— pour faire dialoguer Nexo IA avec l’IA de l’appareil (intégrée ou déléguée), tout en profitant de conseils, réglages et détection de pannes.',
     transportBt: 'Bluetooth',
     transportNet: 'Internet',
     transportHybrid: 'Hybride',
@@ -2366,7 +2366,7 @@ const fr: TranslationDict = {
     seePlans: 'Voir les forfaits',
     emptyTitle: 'Proposez tout sujet pour dialoguer',
     emptyBody:
-      'Écrivez ou parlez au micro sur un sujet général ou particulier, demandez un conseil technique ou choisissez une suggestion à gauche pour écouter les deux IA.',
+      'Écrivez ou parlez au micro sur un sujet général ou particulier —vous ou l’ami/proche connecté— demandez un conseil technique ou choisissez une suggestion à gauche.',
     stopMsgAria: 'Arrêter l’audio',
     hearMsgAria: 'Écouter le message',
     stopShort: 'Arrêter',
@@ -2374,7 +2374,7 @@ const fr: TranslationDict = {
     consensusTitle: 'Accord entre les deux intelligences',
     applied: 'Appliqué',
     applyAgreed: 'Appliquer les accords',
-    topicPlaceholder: 'Proposez un sujet général, personnel ou de réglage pour {aiName}...',
+    topicPlaceholder: 'Proposez un sujet de débat (vous ou un ami/proche) pour {aiName}...',
     dialoguing: 'Dialogue en cours...',
     exchangeIdeas: 'Échanger des idées',
     audioErrQuota:
@@ -2397,19 +2397,19 @@ const fr: TranslationDict = {
     micFailed: 'Impossible de transcrire l’audio. Réessayez.',
   },
   pair: {
-    title: 'Associer votre propre appareil',
+    title: 'Associer un appareil autorisé',
     closeAria: 'Fermer la fenêtre',
     tabBt: 'Bluetooth',
     tabNet: 'Via Internet (Code privé)',
     subBle: 'Bluetooth BLE (GATT)',
     subSpp: 'Bluetooth Classique (Port SPP)',
-    bleFilterTitle: 'Filtrez votre TV, téléphone, audio ou autre appareil (Bluetooth BLE)',
+    bleFilterTitle: 'Filtrez votre TV, téléphone, audio ou celui d’un ami (Bluetooth BLE)',
     bleFilterBody:
-      'Saisissez la marque ou le nom exact de votre appareil (ex. Samsung, LG, JBL, Sony ou Bose) pour ne pas voir ceux des voisins. Entre deux téléphones Android, si le second n’apparaît pas en BLE, utilisez Via Internet (Code privé).',
-    bleNameLabel: 'Nom ou marque de votre appareil',
+      'Saisissez la marque ou le nom exact de l’appareil autorisé (ex. Samsung, LG, JBL, Sony ou Bose) pour écarter ceux des voisins. Pour relier le téléphone d’un ami ou proche à distance, utilisez Via Internet (Code privé).',
+    bleNameLabel: 'Nom ou marque de l’appareil',
     bleNamePlaceholder: 'Ex. : Samsung, LG, Sony, JBL, Bose, Galaxy, Pixel...',
     unfilteredCheck:
-      'Rechercher sans filtre de marque (je sélectionnerai uniquement mon propre appareil)',
+      'Rechercher sans filtre de marque (je sélectionnerai uniquement l’appareil autorisé)',
     sppTitle: 'Alternative Bluetooth Classique (Port série SPP / COM)',
     sppBody:
       'Si vous avez déjà appairé votre téléphone, appareil audio ou équipement dans les paramètres Bluetooth système (Windows/Mac/Linux) avec un port série (SPP / RFCOMM), Chrome/Edge peut se connecter directement au port COM choisi.',
@@ -2460,15 +2460,15 @@ const fr: TranslationDict = {
     brandModelLabel: 'Marque / modèle :',
     withAi: 'Avec {aiName}',
     noAi: 'Sans IA intégrée',
-    confirmMine: 'Confirmer que c’est le mien et ajouter',
-    rejectNotMine: 'Pas le mien · Refuser et fermer',
+    confirmMine: 'Confirmer l’autorisation et ajouter',
+    rejectNotMine: 'Non autorisé · Refuser et fermer',
     waitingDevice:
-      'En attente de l’ouverture du lien sur votre téléphone, Smart TV, équipement audio ou navigateur dans la salle {code}...',
-    receiverQuestion: 'Ouvrez-vous l’application depuis l’appareil à contrôler ?',
+      'En attente que vous, un ami ou un proche ouvriez le lien sur téléphone, Smart TV, audio ou navigateur dans la salle {code}...',
+    receiverQuestion: 'Ouvrez-vous l’application depuis l’appareil à associer ?',
     reconnectAs: 'Reconnecter automatiquement comme {name} (Salle {code})',
     joinCodePlaceholder: 'Collez le code à 8 caractères de l’autre appareil',
     receiverBtn: 'Mode récepteur',
-    privacyNote: 'DialogIA ne se connecte jamais à des appareils que vous n’avez pas autorisés.',
+    privacyNote: 'DialogIA ne se connecte jamais à des appareils sans autorisation explicite de votre part ou de l’ami/proche partageant la salle.',
     errBleFailed: 'Impossible de terminer l’association Bluetooth.',
     errSppFailed: 'Impossible d’ouvrir le port Bluetooth Classique (SPP).',
     errRoomCreate: 'Impossible de générer le code de liaison.',
@@ -2488,7 +2488,7 @@ const fr: TranslationDict = {
     backToHost: 'Retour au contrôleur',
     title: 'Associer cet appareil par Internet',
     intro:
-      'Utilisez cette vue sur votre autre téléphone ou le navigateur de votre Smart TV. Elle se connecte uniquement à votre code privé et affiche marque et modèle pour confirmer votre identité.',
+      'Utilisez cette vue sur un autre téléphone (le vôtre ou celui d’un ami/proche participant au débat) ou le navigateur d’une Smart TV. Elle se connecte uniquement avec le code privé de la salle.',
     waitingNotice:
       'Lien mémorisé (Salle {code}). En attente que DialogIA soit ouvert sur votre contrôleur principal pour la reconnexion automatique...',
     changeCode: 'Changer de code',
@@ -2698,9 +2698,9 @@ const fr: TranslationDict = {
 const zh: TranslationDict = {
   locale: 'zh-CN',
   seo: {
-    title: 'DialogIA — 畅聊任意话题的 AI 对话，兼顾音响、电视等设备控制',
+    title: 'DialogIA — 连接设备，用多种语言与 AI 畅聊任意话题',
     description:
-      '提出任意通用或个人感兴趣的话题聆听双 AI 语音对话，同时为手机、智能电视、音响及其他设备提供配置建议、参数调整、故障检测、重启与托管 AI 能力。',
+      '连接您自己或亲友的设备，用多种语言与 AI 畅聊任意话题，亲友也能随时参与讨论并提出辩题；同时提供配置建议、参数调节、故障检测、设备重启与托管 AI。',
     ogLocale: 'zh_CN',
     imageAlt: 'DialogIA — 双智能体跨设备实时语音对话',
   },
@@ -2732,16 +2732,16 @@ const zh: TranslationDict = {
     pairDevice: '配对设备',
   },
   hero: {
-    eyebrow: '自由话题 AI 对话 · 技术建议、设备设置与托管 AI',
-    title: '与 AI 畅聊任意感兴趣的话题，并连接你的智能设备',
+    eyebrow: '多语种 AI 对话 · 亲友互动、技术顾问与智能设备',
+    title: '连接自己或亲友的设备，用多种语言与 AI 畅聊任意话题',
     subtitle:
-      '首先，智能体可以就你提出的任何通用或个人话题实时语音对话。更进一步，当你通过蓝牙或私密配对码连接自有设备——如手机、智能电视、音响、耳机、平板、手表或电脑——它们还能提供专业建议、调整设置、检测故障、重启设备，甚至为原本没有 AI 的设备分配专属托管 AI。',
+      '首先，智能体能用多种语言就你提出的任何通用或个人话题实时语音对话——无论是连接你自己的设备，还是朋友、家人的手机，对方都能一起加入并提出讨论话题。此外，在获授权的手机、智能电视、音响、耳机、平板、手表或电脑上，AI 还能提供建议、调整设置、检测故障、重启设备，甚至为没有 AI 的设备分配专属托管 AI。',
     pairCta: '立即配对设备',
     receiverCta: '进入接收端模式',
-    dialogueEyebrow: '核心体验 · 任意话题 AI ↔ AI 语音对话',
-    dialogueTitle: '自由话题探讨、设置优化建议与设备托管 AI 实时发声',
+    dialogueEyebrow: '核心体验 · 多语种 AI ↔ AI 语音对话',
+    dialogueTitle: '亲友共同参与自由辩论、设备调优与托管 AI 实时发声',
     dialogueBody:
-      '提出任何通用或个人感兴趣的话题让双方 AI 语音交流，或请它们协助调整设置与排查故障。即使你的音响、电视或配件本身没有内置 AI，也可在 DialogIA 中为其分配托管 AI。',
+      '由你或已连线的亲友提出任意通用或个人话题，聆听双 AI 用不同语言展开讨论；也可咨询设备优化与故障排查。若音响、电视或配件未内置 AI，可在 DialogIA 中直接为其分配托管 AI。',
     dialogueCta: '配对并开始对话',
     logsEyebrow: '记录 · GATT 日志',
     logsTitle: '实时记录每一条蓝牙 GATT 指令、故障排查与重启日志',
@@ -2929,7 +2929,7 @@ const zh: TranslationDict = {
   },
   command: {
     title: 'AI 控制、配置优化与故障检测',
-    actingOn: '仅作用于已连接设备：{names}',
+    actingOn: '仅作用于您已授权连接的设备：{names}',
     noConnected: '暂无已连接的设备',
     activeCount: '{count} 台在线',
     clearHistory: '清空记录',
@@ -2985,7 +2985,7 @@ const zh: TranslationDict = {
   dialogue: {
     title: '双智能体 AI ↔ AI 对话',
     subtitle:
-      '输入任意通用或个人感兴趣的话题，让 Nexo AI 与设备内置或托管的 AI 畅聊，同时获取专业建议、参数调整和故障排查。',
+      '由你或连线的亲友输入任意通用或个人话题，在所选语言中让 Nexo AI 与设备内置或托管 AI 畅聊，同时获取设置建议、参数调整与故障排查。',
     transportBt: '蓝牙',
     transportNet: '网络',
     transportHybrid: '混合',
@@ -3025,7 +3025,7 @@ const zh: TranslationDict = {
     plansLink: '套餐与账户',
     seePlans: '查看套餐',
     emptyTitle: '提出任意话题即可开始对话',
-    emptyBody: '使用文字或麦克风输入任意通用或个人感兴趣的话题、咨询设备建议，或点击左侧推荐话题聆听双 AI 对话。',
+    emptyBody: '使用文字或麦克风由您或连线的亲友输入任意通用/个人话题、咨询设备建议，或点击左侧推荐话题聆听双 AI 对话。',
     stopMsgAria: '停止播放',
     hearMsgAria: '朗读此消息',
     stopShort: '停止',
@@ -3033,7 +3033,7 @@ const zh: TranslationDict = {
     consensusTitle: '双方智能体达成的共识',
     applied: '已应用',
     applyAgreed: '应用共识调节',
-    topicPlaceholder: '输入任意通用话题、个人问题或设备设置主题，与 {aiName} 探讨...',
+    topicPlaceholder: '由你或亲友输入任意辩题、问题或设置需求，与 {aiName} 探讨...',
     dialoguing: '对话生成中...',
     exchangeIdeas: '开始交流',
     audioErrQuota: '今日 3 次免费语音对话已用完，您仍可无限使用文字模式。',
@@ -3054,18 +3054,18 @@ const zh: TranslationDict = {
     micFailed: '无法识别语音，请重试。',
   },
   pair: {
-    title: '配对您的自有设备',
+    title: '配对已授权设备',
     closeAria: '关闭窗口',
     tabBt: '蓝牙直连',
     tabNet: '通过网络（私人配对码）',
     subBle: '低功耗蓝牙 BLE (GATT)',
     subSpp: '经典蓝牙（SPP 串口）',
-    bleFilterTitle: '搜索前先筛选您的电视、手机、音响或其他设备（蓝牙 BLE）',
+    bleFilterTitle: '搜索前先筛选您或亲友的电视、手机、音响或其他设备（蓝牙 BLE）',
     bleFilterBody:
-      '输入设备的品牌或准确名称（如 Samsung、LG、JBL、Sony 或 Bose），避免显示邻居设备。若连接两台安卓手机且第二台未在 BLE 中出现，请使用“通过网络（私人配对码）”。',
+      '输入已授权设备的品牌或准确名称（如 Samsung、LG、JBL、Sony 或 Bose），避免显示无关设备。若通过网络与朋友或家人的手机连线互动，请使用“通过网络（私人配对码）”。',
     bleNameLabel: '设备品牌或名称',
     bleNamePlaceholder: '如：Samsung, LG, Sony, JBL, Bose, Galaxy, Pixel...',
-    unfilteredCheck: '不按品牌筛选（在浏览器弹窗列表中仅选择我自己的设备）',
+    unfilteredCheck: '不按品牌筛选（在浏览器弹窗列表中仅选择已授权的设备）',
     sppTitle: '经典蓝牙备选方案（SPP / COM 串口）',
     sppBody:
       '如果您已在系统蓝牙设置（Windows/Mac/Linux）中完成配对且手机、音响或设备开放了蓝牙串口（SPP / RFCOMM），Chrome/Edge 可直接连接对应的 COM 端口。',
@@ -3114,14 +3114,14 @@ const zh: TranslationDict = {
     brandModelLabel: '品牌 / 型号：',
     withAi: '搭载 {aiName}',
     noAi: '无内置 AI',
-    confirmMine: '确认是我的设备并添加',
-    rejectNotMine: '不是我的 · 拒绝并关闭',
-    waitingDevice: '正在等待您在手机、智能电视、音响设备或浏览器上打开房间 {code} 的链接...',
-    receiverQuestion: '您是否正在需要被控制的设备上打开本应用？',
+    confirmMine: '确认授权并添加',
+    rejectNotMine: '未授权 · 拒绝并关闭',
+    waitingDevice: '正在等待您或亲友在手机、智能电视、音响或浏览器上打开房间 {code} 的链接...',
+    receiverQuestion: '您是否正在需要加入连线的设备上打开本应用？',
     reconnectAs: '以 {name} 自动重连（房间 {code}）',
     joinCodePlaceholder: '粘贴另一台设备的 8 位字母数字配对码',
     receiverBtn: '接收端模式',
-    privacyNote: 'DialogIA 绝不会连接或修改任何未经您明确授权的设备。',
+    privacyNote: '未经您或共享房间的亲友明确授权，DialogIA 绝不会连接或修改任何设备。',
     errBleFailed: '未能完成蓝牙配对。',
     errSppFailed: '无法打开经典蓝牙（SPP）端口。',
     errRoomCreate: '无法生成连接码。',
@@ -3140,7 +3140,7 @@ const zh: TranslationDict = {
     backToHost: '返回主控端',
     title: '通过互联网连接此设备',
     intro:
-      '请在您的备用手机或智能电视浏览器中打开此页面。它仅连接到您的私人房间码，并显示品牌与型号以供您核实设备身份。',
+      '请在您的备用手机、参与对话的亲友手机或智能电视浏览器中打开此页面。它仅连接到您的私人房间码，方便双方共同参与辩论或核验连接。',
     waitingNotice:
       '已记住配对关系（房间 {code}）。正在等待主控端打开 DialogIA 以自动恢复连接...',
     changeCode: '更换配对码',

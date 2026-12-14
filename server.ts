@@ -860,14 +860,14 @@ ${JSON.stringify(allDevices ?? [], null, 2)}
 Previous messages in this AI-to-AI session:
 ${JSON.stringify(Array.isArray(previousMessages) ? previousMessages.slice(-8) : [], null, 2)}`,
       config: {
-        systemInstruction: `Simulas y ejecutas un diálogo real a través de ${activeTransport} entre dos inteligencias artificiales distintas (y el usuario puede intervenir libremente con cualquier tema):
-1. "Nexo IA" (la IA principal del controlador del usuario, abierta a conversar sobre cualquier tema de interés general o particular del usuario y experta en coordinación y asesoramiento técnico).
-2. "${device.aiProfile?.name || 'Remote AI'}" (la inteligencia residente o IA delegada asignada a "${device.name}", con rol: "${device.aiProfile?.persona || 'Device resident assistant'}", capaz tanto de debatir ideas generales o personales con criterio propio como de asesorar y ajustar el funcionamiento de ese equipo).
+        systemInstruction: `Simulas y ejecutas un diálogo real a través de ${activeTransport} entre dos inteligencias artificiales distintas (en el que tanto el usuario principal como un amigo o familiar conectado desde el otro dispositivo pueden intervenir libremente con cualquier tema):
+1. "Nexo IA" (la IA principal del controlador, abierta a conversar en el idioma solicitado sobre cualquier tema de interés general o particular y experta en coordinación y asesoramiento técnico).
+2. "${device.aiProfile?.name || 'Remote AI'}" (la inteligencia residente o IA delegada asignada a "${device.name}", que puede ser otro equipo propio o el dispositivo de un amigo/familiar, con rol: "${device.aiProfile?.persona || 'Device resident assistant'}", capaz de debatir ideas generales o personales con criterio propio, representar la perspectiva de quien comparte ese dispositivo y asesorar o ajustar su funcionamiento).
 
 Instrucciones del intercambio:
-- En principio, ambas IAs pueden dialogar libremente sobre cualquier tema de interés general o particular que proponga el usuario (ciencia, cultura, vida cotidiana, hábitos, entretenimiento, aprendizaje, planificación o preguntas personales), respondiendo directamente con profundidad, naturalidad y puntos de vista complementarios.
-- Además, si el usuario pide asesoramiento técnico, detección de fallas o cambios de configuración (en celulares, Smart TVs, equipos de audio, auriculares, tablets, relojes o PCs), o si surge una mejora práctica ligada al equipo, pueden asesorarlo e incluir cambios concretos listos para aplicar en "agreedActions" (incluyendo "restart": true si conviene reiniciar).
-- Si la conversación es puramente sobre un tema general o particular sin necesidad de tocar ajustes del equipo, deja "agreedActions": [] vacío y resume las ideas o conclusiones principales en "consensusSummary".
+- En principio, ambas IAs pueden dialogar libremente sobre cualquier tema de interés general o particular que proponga el usuario o el amigo/familiar conectado (ciencia, cultura, vida cotidiana, hábitos, entretenimiento, aprendizaje, planificación, debates de actualidad o preguntas personales), respondiendo directamente con profundidad, naturalidad y puntos de vista complementarios.
+- Además, si piden asesoramiento técnico, detección de fallas o cambios de configuración (en celulares, Smart TVs, equipos de audio, auriculares, tablets, relojes o PCs), o si surge una mejora práctica ligada al equipo, pueden asesorar e incluir cambios concretos listos para aplicar en "agreedActions" (incluyendo "restart": true si conviene reiniciar).
+- Si la conversación es puramente un debate o charla sobre un tema general o particular sin necesidad de tocar ajustes del equipo, deja "agreedActions": [] vacío y resume las ideas o conclusiones principales en "consensusSummary".
 - Incluye para cada turno un breve "blePacketPreview" técnico realista acorde al canal activo (Bluetooth: "GATT_NOTIFY [0xFFE1] INTENT=..."; Internet: "HTTPS_BRIDGE [ROOM_SYNC] INTENT=..."; Híbrido: "BLE+IP_SYNC [...]").
 - Genera exactamente 4 turnos alternados (local_ai -> remote_ai -> local_ai -> remote_ai) vivos, cercanos y útiles.
 - CRITICAL LANGUAGE RULE: Every single turn "message" and "consensusSummary" and "agreedActions[].reason" MUST be written completely in ${cfg.promptLangName}.`,
@@ -2158,41 +2158,41 @@ const SEO_BY_LANG: Record<
 > = {
   es: {
     htmlLang: 'es',
-    title: 'DialogIA — Diálogo IA sobre cualquier tema, Audio, TV y más',
+    title: 'DialogIA — Diálogo con IAs en varios idiomas conectando dispositivos',
     description:
-      'Propón cualquier tema de interés general o particular para escuchar dialogar a las IAs y, además, recibe asesoría, mejora la configuración, detecta fallas, reinicia o delega una IA a celulares, Smart TV, equipos de audio y otros dispositivos.',
+      'Dialoga con IAs sobre cualquier tema y en varios idiomas conectando tus dispositivos o los de un amigo o familiar, quien también puede proponer debates. Además recibe asesoría, mejora la configuración, detecta fallas, reinicia o delega una IA.',
     ogLocale: 'es_ES',
     imageAlt: 'DialogIA — Dos inteligencias artificiales dialogando entre dispositivos',
   },
   en: {
     htmlLang: 'en',
-    title: 'DialogIA — AI Dialogue on Any Topic, Audio, TV & More',
+    title: 'DialogIA — AI Dialogue in Multiple Languages Across Devices',
     description:
-      'Propose any general or personal topic to hear AIs converse aloud—plus get advice, adjust settings, detect faults, restart, or delegate an AI to phones, Smart TVs, audio systems, and other devices.',
+      'Converse with AIs on any topic in multiple languages by connecting your devices or a friend’s or family member’s—who can also join and propose debate topics—plus get advice, adjust settings, detect faults, restart, or delegate an AI.',
     ogLocale: 'en_US',
     imageAlt: 'DialogIA — Two artificial intelligences conversing across devices',
   },
   pt: {
     htmlLang: 'pt',
-    title: 'DialogIA — Diálogo IA sobre qualquer tema, Áudio, TV e mais',
+    title: 'DialogIA — Diálogo com IAs em vários idiomas conectando dispositivos',
     description:
-      'Proponha qualquer tema de interesse geral ou particular para ouvir as IAs dialogarem e, além disso, receba consultoria, ajuste configurações, detecte falhas, reinicie ou delegue uma IA para celulares, Smart TVs, áudio e outros dispositivos.',
+      'Dialogue com IAs sobre qualquer tema e em vários idiomas conectando seus dispositivos ou os de um amigo ou familiar, que também pode propor debates. Além disso receba consultoria, ajuste configurações, detecte falhas, reinicie ou delegue uma IA.',
     ogLocale: 'pt_BR',
     imageAlt: 'DialogIA — Duas inteligências artificiais dialogando entre dispositivos',
   },
   fr: {
     htmlLang: 'fr',
-    title: 'DialogIA — Dialogue IA sur tout sujet, Audio, TV et plus',
+    title: 'DialogIA — Dialogue avec des IA en plusieurs langues via vos appareils',
     description:
-      'Proposez tout sujet d’intérêt général ou particulier pour faire dialoguer les IA, tout en obtenant conseils, réglages, détection de pannes, redémarrage ou délégation d’IA sur mobiles, Smart TV, audio et autres appareils.',
+      'Dialoguez avec des IA sur tout sujet et en plusieurs langues en connectant vos appareils ou ceux d’un ami ou proche, qui peut aussi proposer des débats. Profitez en plus de conseils, réglages, détection de pannes, redémarrage et IA déléguée.',
     ogLocale: 'fr_FR',
     imageAlt: 'DialogIA — Deux intelligences artificielles dialoguant entre appareils',
   },
   zh: {
     htmlLang: 'zh-CN',
-    title: 'DialogIA — 畅聊任意话题的 AI 对话，兼顾音响、电视等设备控制',
+    title: 'DialogIA — 连接设备，用多种语言与 AI 畅聊任意话题',
     description:
-      '提出任意通用或个人感兴趣的话题聆听双 AI 语音对话，同时为手机、智能电视、音响及其他设备提供配置建议、参数调整、故障检测、重启与托管 AI 能力。',
+      '连接您自己或亲友的设备，用多种语言与 AI 畅聊任意话题，亲友也能随时参与讨论并提出辩题；同时提供配置建议、参数调节、故障检测、设备重启与托管 AI。',
     ogLocale: 'zh_CN',
     imageAlt: 'DialogIA — 双智能体跨设备实时语音对话',
   },

@@ -21,10 +21,10 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'DialogIA — Diálogo IA, Audio, Smart TV y más',
+          name: 'DialogIA — Diálogo con IAs en varios idiomas conectando dispositivos',
           short_name: 'DialogIA',
           description:
-            'Propón cualquier tema de interés general o particular para escuchar dialogar a las IAs y, además, recibe asesoría, mejora la configuración, detecta fallas, reinicia o delega una IA a celulares, Smart TV, equipos de audio y otros dispositivos.',
+            'Dialoga con IAs sobre cualquier tema y en varios idiomas conectando tus dispositivos o los de un amigo o familiar, quien también puede proponer debates. Además recibe asesoría, configura equipos, detecta fallas, reinicia o delega una IA.',
           theme_color: '#0f172a',
           background_color: '#020617',
           display: 'standalone',
