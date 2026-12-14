@@ -2056,7 +2056,219 @@ app.post('/api/bridge/remote-sync', (req, res) => {
   });
 });
 
+const SEO_BY_LANG: Record<
+  ServerLang,
+  { htmlLang: string; title: string; description: string; ogLocale: string; imageAlt: string }
+> = {
+  es: {
+    htmlLang: 'es',
+    title: 'DialogIA — Diálogo entre IAs y Control Inteligente',
+    description:
+      'Conecta tu TV, celular o dispositivo por Bluetooth o código privado y escucha dialogar a sus inteligencias artificiales en voz alta.',
+    ogLocale: 'es_ES',
+    imageAlt: 'DialogIA — Dos inteligencias artificiales dialogando entre dispositivos',
+  },
+  en: {
+    htmlLang: 'en',
+    title: 'DialogIA — AI-to-AI Dialogue & Smart Control',
+    description:
+      'Connect your TV, phone, or device via Bluetooth or private code and listen to their artificial intelligences talk aloud and coordinate.',
+    ogLocale: 'en_US',
+    imageAlt: 'DialogIA — Two artificial intelligences conversing across devices',
+  },
+  pt: {
+    htmlLang: 'pt',
+    title: 'DialogIA — Diálogo entre IAs e Controle Inteligente',
+    description:
+      'Conecte sua TV, celular ou dispositivo por Bluetooth ou código privado e ouça suas inteligências artificiais dialogarem em voz alta.',
+    ogLocale: 'pt_BR',
+    imageAlt: 'DialogIA — Duas inteligências artificiais dialogando entre dispositivos',
+  },
+  fr: {
+    htmlLang: 'fr',
+    title: 'DialogIA — Dialogue entre IA et Contrôle Intelligent',
+    description:
+      'Connectez votre TV, téléphone ou appareil par Bluetooth ou code privé et écoutez leurs intelligences artificielles dialoguer à voix haute.',
+    ogLocale: 'fr_FR',
+    imageAlt: 'DialogIA — Deux intelligences artificielles dialoguant entre appareils',
+  },
+  zh: {
+    htmlLang: 'zh-CN',
+    title: 'DialogIA — 多设备 AI 对话与智能控制',
+    description:
+      '通过蓝牙或私密连接码连接电视、手机等设备，聆听不同人工智能之间实时语音对话与智能协作。',
+    ogLocale: 'zh_CN',
+    imageAlt: 'DialogIA — 双智能体跨设备实时语音对话',
+  },
+};
+
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function injectSeoMetadata(html: string, baseUrl: string, rawLang: unknown): string {
+  const lang = resolveServerLang(rawLang);
+  const seo = SEO_BY_LANG[lang];
+  const canonicalUrl = lang === 'es' ? `${baseUrl}/` : `${baseUrl}/?lang=${lang}`;
+  const ogImageUrl = `${baseUrl}/og-cover.jpg`;
+  const safeTitle = escapeHtmlAttr(seo.title);
+  const safeDesc = escapeHtmlAttr(seo.description);
+  const safeAlt = escapeHtmlAttr(seo.imageAlt);
+
+  let out = html
+    .replace(/<html lang="[^"]*"/, `<html lang="${seo.htmlLang}"`)
+    .replace(/<title>[\s\S]*?<\/title>/, `<title>${safeTitle}</title>`)
+    .replace(
+      /(<meta\s+name="description"\s+content=")[^"]*(")/,
+      `$1${safeDesc}$2`
+    )
+    .replace(
+      /(<link\s+rel="canonical"\s+href=")[^"]*(")/,
+      `$1${canonicalUrl}$2`
+    )
+    .replace(
+      /(<link\s+rel="alternate"\s+hreflang="es"\s+href=")[^"]*(")/,
+      `$1${baseUrl}/$2`
+    )
+    .replace(
+      /(<link\s+rel="alternate"\s+hreflang="x-default"\s+href=")[^"]*(")/,
+      `$1${baseUrl}/$2`
+    )
+    .replace(
+      /(<link\s+rel="alternate"\s+hreflang="(en|pt|fr|zh)"\s+href=")[^"]*(")/g,
+      `$1${baseUrl}/?lang=$2$3`
+    )
+    .replace(
+      /(<meta\s+property="og:title"\s+content=")[^"]*(")/,
+      `$1${safeTitle}$2`
+    )
+    .replace(
+      /(<meta\s+property="og:description"\s+content=")[^"]*(")/,
+      `$1${safeDesc}$2`
+    )
+    .replace(
+      /(<meta\s+property="og:locale"\s+content=")[^"]*(")/,
+      `$1${seo.ogLocale}$2`
+    )
+    .replace(
+      /(<meta\s+property="og:url"\s+content=")[^"]*(")/,
+      `$1${canonicalUrl}$2`
+    )
+    .replace(
+      /(<meta\s+property="og:image"\s+content=")[^"]*(")/,
+      `$1${ogImageUrl}$2`
+    )
+    .replace(
+      /(<meta\s+property="og:image:alt"\s+content=")[^"]*(")/,
+      `$1${safeAlt}$2`
+    )
+    .replace(
+      /(<meta\s+name="twitter:title"\s+content=")[^"]*(")/,
+      `$1${safeTitle}$2`
+    )
+    .replace(
+      /(<meta\s+name="twitter:description"\s+content=")[^"]*(")/,
+      `$1${safeDesc}$2`
+    )
+    .replace(
+      /(<meta\s+name="twitter:image"\s+content=")[^"]*(")/,
+      `$1${ogImageUrl}$2`
+    )
+    .replace(
+      /(<meta\s+name="twitter:image:alt"\s+content=")[^"]*(")/,
+      `$1${safeAlt}$2`
+    );
+
+  const jsonLdPayload = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'DialogIA',
+    alternateName: 'DialogIA — Diálogo entre IAs',
+    url: `${baseUrl}/`,
+    image: ogImageUrl,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'All',
+    browserRequirements: 'Requires JavaScript. Web Bluetooth supported on Chrome and Edge.',
+    inLanguage: ['es', 'en', 'pt', 'fr', 'zh'],
+    description: seo.description,
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+  });
+
+  out = out.replace(
+    /(<script id="dialogia-jsonld" type="application\/ld\+json">)[\s\S]*?(<\/script>)/,
+    `$1${jsonLdPayload}$2`
+  );
+
+  return out;
+}
+
 async function startServer() {
+  app.get('/robots.txt', (req, res) => {
+    const baseUrl = resolveAppBaseUrl(req);
+    res
+      .type('text/plain; charset=utf-8')
+      .set('Cache-Control', 'public, max-age=3600')
+      .send(
+        [
+          'User-agent: *',
+          'Allow: /',
+          'Disallow: /api/',
+          '',
+          `Sitemap: ${baseUrl}/sitemap.xml`,
+          '',
+        ].join('\n')
+      );
+  });
+
+  app.get('/sitemap.xml', (req, res) => {
+    const baseUrl = resolveAppBaseUrl(req);
+    const lastmod = new Date().toISOString().split('T')[0];
+    const alternates = [
+      { hreflang: 'es', href: `${baseUrl}/` },
+      { hreflang: 'en', href: `${baseUrl}/?lang=en` },
+      { hreflang: 'pt', href: `${baseUrl}/?lang=pt` },
+      { hreflang: 'fr', href: `${baseUrl}/?lang=fr` },
+      { hreflang: 'zh', href: `${baseUrl}/?lang=zh` },
+      { hreflang: 'x-default', href: `${baseUrl}/` },
+    ];
+    const alternateTags = alternates
+      .map(
+        (alt) =>
+          `    <xhtml:link rel="alternate" hreflang="${alt.hreflang}" href="${escapeHtmlAttr(alt.href)}" />`
+      )
+      .join('\n');
+
+    const urls = [
+      { loc: `${baseUrl}/`, priority: '1.0' },
+      { loc: `${baseUrl}/?lang=en`, priority: '0.8' },
+      { loc: `${baseUrl}/?lang=pt`, priority: '0.8' },
+      { loc: `${baseUrl}/?lang=fr`, priority: '0.8' },
+      { loc: `${baseUrl}/?lang=zh`, priority: '0.8' },
+    ];
+
+    const urlNodes = urls
+      .map(
+        (u) =>
+          `  <url>\n    <loc>${escapeHtmlAttr(u.loc)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${u.priority}</priority>\n${alternateTags}\n  </url>`
+      )
+      .join('\n');
+
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urlNodes}\n</urlset>\n`;
+
+    res
+      .type('application/xml; charset=utf-8')
+      .set('Cache-Control', 'public, max-age=3600')
+      .send(xml);
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -2084,12 +2296,31 @@ async function startServer() {
       }
       next();
     });
+    app.get(['/', '/index.html'], async (req, res, next) => {
+      try {
+        const template = fs.readFileSync(path.resolve(__dirname, 'index.html'), 'utf-8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, template);
+        const finalHtml = injectSeoMetadata(transformed, resolveAppBaseUrl(req), req.query.lang);
+        res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(finalHtml);
+      } catch (err) {
+        next(err);
+      }
+    });
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+    const prodTemplatePath = path.join(distPath, 'index.html');
+    const prodTemplate = fs.existsSync(prodTemplatePath)
+      ? fs.readFileSync(prodTemplatePath, 'utf-8')
+      : '';
+    app.use(express.static(distPath, { index: false }));
+    app.get('*', (req, res) => {
+      if (!prodTemplate) {
+        res.sendFile(prodTemplatePath);
+        return;
+      }
+      const finalHtml = injectSeoMetadata(prodTemplate, resolveAppBaseUrl(req), req.query.lang);
+      res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(finalHtml);
     });
   }
 

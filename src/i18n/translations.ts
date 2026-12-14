@@ -20,6 +20,13 @@ export function interpolate(
 
 const es = {
   locale: 'es-ES',
+  seo: {
+    title: 'DialogIA — Diálogo entre IAs y Control Inteligente',
+    description:
+      'Conecta tu TV, celular o dispositivo por Bluetooth o código privado y escucha dialogar a sus inteligencias artificiales en voz alta.',
+    ogLocale: 'es_ES',
+    imageAlt: 'DialogIA — Dos inteligencias artificiales dialogando entre dispositivos',
+  },
   common: {
     close: 'Cerrar',
     cancel: 'Cancelar',
@@ -634,6 +641,13 @@ export type TranslationDict = typeof es;
 
 const en: TranslationDict = {
   locale: 'en-US',
+  seo: {
+    title: 'DialogIA — AI-to-AI Dialogue & Smart Control',
+    description:
+      'Connect your TV, phone, or device via Bluetooth or private code and listen to their artificial intelligences talk aloud and coordinate.',
+    ogLocale: 'en_US',
+    imageAlt: 'DialogIA — Two artificial intelligences conversing across devices',
+  },
   common: {
     close: 'Close',
     cancel: 'Cancel',
@@ -1239,6 +1253,13 @@ const en: TranslationDict = {
 
 const pt: TranslationDict = {
   locale: 'pt-BR',
+  seo: {
+    title: 'DialogIA — Diálogo entre IAs e Controle Inteligente',
+    description:
+      'Conecte sua TV, celular ou dispositivo por Bluetooth ou código privado e ouça suas inteligências artificiais dialogarem em voz alta.',
+    ogLocale: 'pt_BR',
+    imageAlt: 'DialogIA — Duas inteligências artificiais dialogando entre dispositivos',
+  },
   common: {
     close: 'Fechar',
     cancel: 'Cancelar',
@@ -1848,6 +1869,13 @@ const pt: TranslationDict = {
 
 const fr: TranslationDict = {
   locale: 'fr-FR',
+  seo: {
+    title: 'DialogIA — Dialogue entre IA et Contrôle Intelligent',
+    description:
+      'Connectez votre TV, téléphone ou appareil par Bluetooth ou code privé et écoutez leurs intelligences artificielles dialoguer à voix haute.',
+    ogLocale: 'fr_FR',
+    imageAlt: 'DialogIA — Deux intelligences artificielles dialoguant entre appareils',
+  },
   common: {
     close: 'Fermer',
     cancel: 'Annuler',
@@ -2457,6 +2485,13 @@ const fr: TranslationDict = {
 
 const zh: TranslationDict = {
   locale: 'zh-CN',
+  seo: {
+    title: 'DialogIA — 多设备 AI 对话与智能控制',
+    description:
+      '通过蓝牙或私密连接码连接电视、手机等设备，聆听不同人工智能之间实时语音对话与智能协作。',
+    ogLocale: 'zh_CN',
+    imageAlt: 'DialogIA — 双智能体跨设备实时语音对话',
+  },
   common: {
     close: '关闭',
     cancel: '取消',

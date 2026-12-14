@@ -9,11 +9,24 @@ import {
 
 const LANG_STORAGE_KEY = 'nexoble_lang_v1';
 
+function isValidLang(value: string | null): value is AppLanguage {
+  return value === 'es' || value === 'en' || value === 'pt' || value === 'fr' || value === 'zh';
+}
+
 function detectInitialLanguage(): AppLanguage {
   if (typeof window === 'undefined') return 'es';
   try {
+    const queryLang = new URLSearchParams(window.location.search).get('lang');
+    if (isValidLang(queryLang)) {
+      return queryLang;
+    }
+  } catch {
+    // Ignorar si location no está disponible
+  }
+
+  try {
     const saved = localStorage.getItem(LANG_STORAGE_KEY);
-    if (saved === 'es' || saved === 'en' || saved === 'pt' || saved === 'fr' || saved === 'zh') {
+    if (isValidLang(saved)) {
       return saved;
     }
   } catch {
@@ -34,6 +47,32 @@ function detectInitialLanguage(): AppLanguage {
     if (lower.startsWith('es')) return 'es';
   }
   return 'es';
+}
+
+function upsertMetaTag(
+  attrName: 'name' | 'property',
+  attrValue: string,
+  content: string
+) {
+  if (typeof document === 'undefined') return;
+  let el = document.head.querySelector<HTMLMetaElement>(`meta[${attrName}="${attrValue}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attrName, attrValue);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+function upsertCanonicalLink(href: string) {
+  if (typeof document === 'undefined') return;
+  let el = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!el) {
+    el = document.createElement('link');
+    el.setAttribute('rel', 'canonical');
+    document.head.appendChild(el);
+  }
+  el.setAttribute('href', href);
 }
 
 interface I18nContextValue {
@@ -65,8 +104,40 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    if (typeof document !== 'undefined') {
-      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    const activeDict = TRANSLATIONS[lang] || TRANSLATIONS.es;
+    const seo = activeDict.seo;
+    const origin = window.location.origin;
+    const canonicalUrl = lang === 'es' ? `${origin}/` : `${origin}/?lang=${lang}`;
+    const ogImageUrl = `${origin}/og-cover.jpg`;
+
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
+    document.title = seo.title;
+
+    upsertMetaTag('name', 'description', seo.description);
+    upsertMetaTag('property', 'og:title', seo.title);
+    upsertMetaTag('property', 'og:description', seo.description);
+    upsertMetaTag('property', 'og:locale', seo.ogLocale);
+    upsertMetaTag('property', 'og:url', canonicalUrl);
+    upsertMetaTag('property', 'og:image', ogImageUrl);
+    upsertMetaTag('property', 'og:image:alt', seo.imageAlt);
+    upsertMetaTag('name', 'twitter:title', seo.title);
+    upsertMetaTag('name', 'twitter:description', seo.description);
+    upsertMetaTag('name', 'twitter:image', ogImageUrl);
+    upsertMetaTag('name', 'twitter:image:alt', seo.imageAlt);
+    upsertCanonicalLink(canonicalUrl);
+
+    const jsonLdEl = document.getElementById('dialogia-jsonld');
+    if (jsonLdEl) {
+      try {
+        const parsed = JSON.parse(jsonLdEl.textContent || '{}');
+        parsed.url = `${origin}/`;
+        parsed.image = ogImageUrl;
+        parsed.description = seo.description;
+        jsonLdEl.textContent = JSON.stringify(parsed);
+      } catch {
+        // Mantener JSON-LD inicial si falla el parseo
+      }
     }
   }, [lang]);
 
