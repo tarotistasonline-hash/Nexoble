@@ -11,7 +11,15 @@ import {
 const LANG_STORAGE_KEY = 'nexoble_lang_v1';
 
 function isValidLang(value: string | null): value is AppLanguage {
-  return value === 'es' || value === 'en' || value === 'pt' || value === 'fr' || value === 'zh';
+  return (
+    value === 'es' ||
+    value === 'en' ||
+    value === 'pt' ||
+    value === 'fr' ||
+    value === 'zh' ||
+    value === 'it' ||
+    value === 'de'
+  );
 }
 
 function detectInitialLanguage(): AppLanguage {
@@ -41,6 +49,8 @@ function detectInitialLanguage(): AppLanguage {
 
   for (const raw of navLangs) {
     const lower = String(raw || '').toLowerCase();
+    if (lower.startsWith('it')) return 'it';
+    if (lower.startsWith('de')) return 'de';
     if (lower.startsWith('fr')) return 'fr';
     if (lower.startsWith('zh')) return 'zh';
     if (lower.startsWith('pt')) return 'pt';

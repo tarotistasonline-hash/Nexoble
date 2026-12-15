@@ -5,6 +5,13 @@ import fs from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import {
+  GUIDE_SLUGS,
+  GUIDE_UI_BY_LANG,
+  THEMATIC_GUIDES,
+  resolveGuideSlug,
+  type GuideSlug,
+} from './src/data/seoGuides.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -16,10 +23,18 @@ const PORT = 3000;
 const ADMIN_EMAIL = 'tarotistasonline@gmail.com';
 const FREE_DAILY_VOICE_LIMIT = 3;
 
-type ServerLang = 'es' | 'en' | 'pt' | 'fr' | 'zh';
+type ServerLang = 'es' | 'en' | 'pt' | 'fr' | 'zh' | 'it' | 'de';
 
 function resolveServerLang(raw: unknown): ServerLang {
-  if (raw === 'en' || raw === 'pt' || raw === 'fr' || raw === 'zh' || raw === 'es') {
+  if (
+    raw === 'en' ||
+    raw === 'pt' ||
+    raw === 'fr' ||
+    raw === 'zh' ||
+    raw === 'it' ||
+    raw === 'de' ||
+    raw === 'es'
+  ) {
     return raw;
   }
   return 'es';
@@ -149,6 +164,50 @@ const SERVER_LANG_CFG: Record<
     errPermission: 'AI 密钥没有执行此操作的权限。',
     errBadRequest: 'AI 请求格式或参数无效。',
     errGenericAi: '暂时无法获取 AI 回复，请稍后重试。',
+  },
+  it: {
+    promptLangName: 'natural, clear, warm Italian (italiano chiaro e naturale)',
+    defaultTopic: 'Coordinare preferenze, scambiare idee e ottimizzare l’esperienza condivisa',
+    ttsSingleLocalStyle: 'Voce chiara, accogliente e coordinatrice in italiano naturale',
+    ttsSingleRemoteStyle: 'Voce espressiva, tecnica e cordiale in italiano naturale',
+    ttsBatchStyle: 'Conversazionale, naturale e chiara in italiano',
+    ttsPairLocalStyle: 'Chiara, cordiale e risolutiva in italiano',
+    ttsPairRemoteStyle: 'Naturale, curiosa e collaborativa in italiano',
+    errPromptInvalid: 'Invia un’istruzione testuale valida.',
+    errNoConnected: 'Collega almeno un dispositivo per eseguire l’analisi.',
+    errNoInstalledAi:
+      'Il dispositivo selezionato non dispone di un’intelligenza artificiale installata per dialogare.',
+    errQuotaVoice:
+      'Hai raggiunto il limite di 3 dialoghi vocali gratuiti di oggi. Puoi continuare con i dialoghi testuali illimitati o ampliare in Piani e Account.',
+    errNoValidTurns: 'Nessun messaggio valido da convertire in audio.',
+    errRateLimit: 'Limite temporaneo di richieste all’IA raggiunto. Riprova tra qualche istante.',
+    errOverloaded:
+      'Il servizio di intelligenza artificiale è molto richiesto in questo momento. Riprova tra pochi secondi.',
+    errPermission: 'La chiave IA non dispone dell’autorizzazione per questa operazione.',
+    errBadRequest: 'La richiesta IA non è valida.',
+    errGenericAi: 'Impossibile ottenere una risposta dall’IA in questo momento. Riprova.',
+  },
+  de: {
+    promptLangName: 'natural, clear, friendly German (natürliches, klares Deutsch)',
+    defaultTopic: 'Vorlieben abstimmen, Ideen austauschen und das gemeinsame Erlebnis optimieren',
+    ttsSingleLocalStyle: 'Klare, herzliche und koordinierende Stimme auf natürlichem Deutsch',
+    ttsSingleRemoteStyle: 'Ausdrucksstarke, fachkundige und freundliche Stimme auf natürlichem Deutsch',
+    ttsBatchStyle: 'Gesprächig, natürlich und klar auf Deutsch',
+    ttsPairLocalStyle: 'Klar, freundlich und lösungsorientiert auf Deutsch',
+    ttsPairRemoteStyle: 'Natürlich, neugierig und kooperativ auf Deutsch',
+    errPromptInvalid: 'Bitte gib eine gültige Textanweisung ein.',
+    errNoConnected: 'Verbinde mindestens ein Gerät, um die Analyse auszuführen.',
+    errNoInstalledAi:
+      'Das ausgewählte Gerät hat keine künstliche Intelligenz für Dialoge installiert.',
+    errQuotaVoice:
+      'Du hast das heutige Limit von 3 kostenlosen Sprachdialogen erreicht. Du kannst unbegrenzt per Text weitermachen oder unter Tarife & Konto upgraden.',
+    errNoValidTurns: 'Keine gültigen Nachrichten zur Audioumwandlung vorhanden.',
+    errRateLimit: 'Vorübergehendes KI-Anfragelimit erreicht. Bitte versuche es gleich erneut.',
+    errOverloaded:
+      'Der KI-Dienst ist derzeit stark ausgelastet. Bitte versuche es in wenigen Sekunden erneut.',
+    errPermission: 'Der KI-Schlüssel hat keine Berechtigung für diesen Vorgang.',
+    errBadRequest: 'Die KI-Anfrage ist ungültig.',
+    errGenericAi: 'Antwort der KI konnte gerade nicht abgerufen werden. Bitte erneut versuchen.',
   },
 };
 
@@ -501,20 +560,27 @@ const ttsAi = new GoogleGenAI({
 
 const AI_MODEL_CHAIN = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen'] as const;
 
-function isTransientOrQuotaError(err: unknown): { transient: boolean; quota: boolean; msg: string } {
+function isTransientOrQuotaError(err: unknown): {
+  transient: boolean;
+  timeout: boolean;
+  quota: boolean;
+  msg: string;
+} {
   const msg = err instanceof Error ? err.message : String(err ?? '');
   const upper = msg.toUpperCase();
+  const timeout =
+    upper.includes('ABORT') ||
+    upper.includes('TIMEOUT') ||
+    upper.includes('DEADLINE_EXCEEDED');
   const transient =
+    timeout ||
     upper.includes('503') ||
     upper.includes('UNAVAILABLE') ||
     upper.includes('HIGH DEMAND') ||
-    upper.includes('DEADLINE_EXCEEDED') ||
     upper.includes('ECONNRESET') ||
-    upper.includes('TIMEOUT') ||
-    upper.includes('ABORT') ||
     upper.includes('FETCH FAILED');
   const quota = upper.includes('RESOURCE_EXHAUSTED') || upper.includes('429');
-  return { transient, quota, msg };
+  return { transient, timeout, quota, msg };
 }
 
 async function generateContentWithRetry(
@@ -522,18 +588,33 @@ async function generateContentWithRetry(
   buildRequest: (model: string) => Parameters<typeof ai.models.generateContent>[0]
 ) {
   let lastErr: unknown;
+  const deadlineAt = Date.now() + 55000;
 
   for (const model of AI_MODEL_CHAIN) {
+    const remainingMs = deadlineAt - Date.now();
+    if (remainingMs < 8000) {
+      break;
+    }
+
     const maxAttempts = 2;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const attemptRemainingMs = deadlineAt - Date.now();
+      if (attemptRemainingMs < 8000) {
+        break;
+      }
+      const timeoutMs = Math.min(35000, attemptRemainingMs);
+
       try {
         const req = buildRequest(model);
         const config = {
           ...(req.config ?? {}),
-          abortSignal: AbortSignal.timeout(15000),
-          ...(model === 'gemini-4-hydrogen'
-            ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
-            : {}),
+          abortSignal: AbortSignal.timeout(timeoutMs),
+          thinkingConfig: {
+            thinkingLevel:
+              model === 'gemini-3.5-flash-lite'
+                ? ThinkingLevel.MINIMAL
+                : ThinkingLevel.LOW,
+          },
         };
         return await ai.models.generateContent({
           ...req,
@@ -541,10 +622,13 @@ async function generateContentWithRetry(
         });
       } catch (err) {
         lastErr = err;
-        const { transient, quota } = isTransientOrQuotaError(err);
-        console.warn(`Gemini call failed (model=${model}, attempt=${attempt}):`, err instanceof Error ? err.message : err);
+        const { transient, timeout, quota } = isTransientOrQuotaError(err);
+        console.warn(
+          `Gemini call failed (model=${model}, attempt=${attempt}):`,
+          err instanceof Error ? err.message : err
+        );
 
-        if (quota) {
+        if (quota || timeout) {
           break;
         }
         if (transient && attempt < maxAttempts) {
@@ -566,6 +650,7 @@ function handleGeminiError(err: unknown, res: express.Response, lang: ServerLang
   const cfg = SERVER_LANG_CFG[lang];
   const rawMessage =
     err instanceof Error ? err.message : cfg.errGenericAi;
+  const upper = rawMessage.toUpperCase();
 
   if (rawMessage.includes('RESOURCE_EXHAUSTED') || rawMessage.includes('429')) {
     console.warn('Gemini API quota reached (429 RESOURCE_EXHAUSTED).');
@@ -576,8 +661,20 @@ function handleGeminiError(err: unknown, res: express.Response, lang: ServerLang
   }
 
   if (
+    upper.includes('ABORT') ||
+    upper.includes('TIMEOUT') ||
+    upper.includes('DEADLINE_EXCEEDED')
+  ) {
+    console.warn('Gemini API request timed out:', rawMessage);
+    res.status(504).json({
+      error: cfg.errOverloaded,
+    });
+    return;
+  }
+
+  if (
     rawMessage.includes('503') ||
-    rawMessage.toUpperCase().includes('UNAVAILABLE') ||
+    upper.includes('UNAVAILABLE') ||
     rawMessage.toLowerCase().includes('high demand')
   ) {
     console.warn('Gemini API temporarily overloaded (503 UNAVAILABLE).');
@@ -843,6 +940,26 @@ app.post('/api/ai/dialogue', async (req, res) => {
           ? 'Hybrid Channel (Bluetooth GATT + Internet fallback)'
           : 'Direct Bluetooth GATT';
 
+    const compactDevice = {
+      id: device.id,
+      name: device.name,
+      brandModel: device.brandModel,
+      kind: device.kind,
+      connected: device.connected,
+      hasInstalledAI: device.hasInstalledAI,
+      aiProfile: device.aiProfile,
+      state: device.state,
+    };
+    const compactAllDevices = Array.isArray(allDevices)
+      ? allDevices.map((d: Record<string, unknown>) => ({
+          id: d.id,
+          name: d.name,
+          kind: d.kind,
+          connected: d.connected,
+          state: d.state,
+        }))
+      : [];
+
     const ai = getGeminiClient();
     const response = await generateContentWithRetry(ai, (model) => ({
       model,
@@ -852,13 +969,13 @@ Topic or user intervention:
 "${topic || cfg.defaultTopic}"
 
 Remote AI-enabled device:
-${JSON.stringify(device, null, 2)}
+${JSON.stringify(compactDevice)}
 
 Other connected devices in environment:
-${JSON.stringify(allDevices ?? [], null, 2)}
+${JSON.stringify(compactAllDevices)}
 
 Previous messages in this AI-to-AI session:
-${JSON.stringify(Array.isArray(previousMessages) ? previousMessages.slice(-8) : [], null, 2)}`,
+${JSON.stringify(Array.isArray(previousMessages) ? previousMessages.slice(-8) : [])}`,
       config: {
         systemInstruction: `Simulas y ejecutas un diálogo real a través de ${activeTransport} entre dos inteligencias artificiales distintas (en el que tanto el usuario principal como un amigo o familiar conectado desde el otro dispositivo pueden intervenir libremente con cualquier tema):
 1. "Nexo IA" (la IA principal del controlador, abierta a conversar en el idioma solicitado sobre cualquier tema de interés general o particular y experta en coordinación y asesoramiento técnico).
@@ -1305,7 +1422,7 @@ app.post('/api/ai/transcribe', async (req, res) => {
         model: 'gemini-3.5-transcribe',
         contents: { parts: [audioPart, { text: promptText }] },
         config: {
-          abortSignal: AbortSignal.timeout(15000),
+          abortSignal: AbortSignal.timeout(30000),
         },
       });
     } catch (primaryErr) {
@@ -1317,7 +1434,7 @@ app.post('/api/ai/transcribe', async (req, res) => {
         model: 'gemini-4-hydrogen',
         contents: { parts: [audioPart, { text: promptText }] },
         config: {
-          abortSignal: AbortSignal.timeout(15000),
+          abortSignal: AbortSignal.timeout(30000),
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         },
       });
@@ -1406,7 +1523,7 @@ app.post('/api/ai/dialogue-audio', async (req, res) => {
             },
           ],
           config: {
-            abortSignal: AbortSignal.timeout(25000),
+            abortSignal: AbortSignal.timeout(35000),
             responseModalities: ['AUDIO'],
             speechConfig: {
               voiceConfig: {
@@ -1454,7 +1571,7 @@ app.post('/api/ai/dialogue-audio', async (req, res) => {
             },
           ],
           config: {
-            abortSignal: AbortSignal.timeout(25000),
+            abortSignal: AbortSignal.timeout(35000),
             responseModalities: ['AUDIO'],
             speechConfig: {
               voiceConfig: {
@@ -1481,7 +1598,7 @@ app.post('/api/ai/dialogue-audio', async (req, res) => {
         model: 'gemini-3.8-flash-tts',
         contents: [{ role: 'user', parts }],
         config: {
-          abortSignal: AbortSignal.timeout(30000),
+          abortSignal: AbortSignal.timeout(40000),
           responseModalities: ['AUDIO'],
           speechConfig: {
             multiSpeakerVoiceConfig: {
@@ -2154,13 +2271,22 @@ app.post('/api/bridge/remote-sync', (req, res) => {
 
 const SEO_BY_LANG: Record<
   ServerLang,
-  { htmlLang: string; title: string; description: string; ogLocale: string; imageAlt: string }
+  {
+    htmlLang: string;
+    title: string;
+    description: string;
+    keywords: string;
+    ogLocale: string;
+    imageAlt: string;
+  }
 > = {
   es: {
     htmlLang: 'es',
     title: 'DialogIA — Diálogo con IAs en varios idiomas conectando dispositivos',
     description:
       'Dialoga con IAs sobre cualquier tema y en varios idiomas conectando tus dispositivos o los de un amigo o familiar, quien también puede proponer debates. Además recibe asesoría, mejora la configuración, detecta fallas, reinicia o delega una IA.',
+    keywords:
+      'DialogIA, diálogo con IAs, varios idiomas, conectar dispositivos de amigos o familiares, debates entre inteligencias artificiales, IA delegada, equipos de audio Bluetooth, Smart TV, detección de fallas, reiniciar dispositivo',
     ogLocale: 'es_ES',
     imageAlt: 'DialogIA — Dos inteligencias artificiales dialogando entre dispositivos',
   },
@@ -2169,6 +2295,8 @@ const SEO_BY_LANG: Record<
     title: 'DialogIA — AI Dialogue in Multiple Languages Across Devices',
     description:
       'Converse with AIs on any topic in multiple languages by connecting your devices or a friend’s or family member’s—who can also join and propose debate topics—plus get advice, adjust settings, detect faults, restart, or delegate an AI.',
+    keywords:
+      'DialogIA, AI dialogue, multiple languages, connect friend or family devices, two AI debate, delegated AI, Bluetooth audio troubleshooting, Smart TV calibration, fault detection, remote restart',
     ogLocale: 'en_US',
     imageAlt: 'DialogIA — Two artificial intelligences conversing across devices',
   },
@@ -2177,6 +2305,8 @@ const SEO_BY_LANG: Record<
     title: 'DialogIA — Diálogo com IAs em vários idiomas conectando dispositivos',
     description:
       'Dialogue com IAs sobre qualquer tema e em vários idiomas conectando seus dispositivos ou os de um amigo ou familiar, que também pode propor debates. Além disso receba consultoria, ajuste configurações, detecte falhas, reinicie ou delegue uma IA.',
+    keywords:
+      'DialogIA, diálogo com IAs, vários idiomas, conectar dispositivos de amigos ou familiares, debate entre IAs, IA delegada, áudio Bluetooth, Smart TV, detecção de falhas, reiniciar dispositivo',
     ogLocale: 'pt_BR',
     imageAlt: 'DialogIA — Duas inteligências artificiais dialogando entre dispositivos',
   },
@@ -2185,6 +2315,8 @@ const SEO_BY_LANG: Record<
     title: 'DialogIA — Dialogue avec des IA en plusieurs langues via vos appareils',
     description:
       'Dialoguez avec des IA sur tout sujet et en plusieurs langues en connectant vos appareils ou ceux d’un ami ou proche, qui peut aussi proposer des débats. Profitez en plus de conseils, réglages, détection de pannes, redémarrage et IA déléguée.',
+    keywords:
+      'DialogIA, dialogue IA, plusieurs langues, connecter appareils amis ou famille, débat entre deux IA, IA déléguée, audio Bluetooth, Smart TV, détection de pannes, redémarrage appareil',
     ogLocale: 'fr_FR',
     imageAlt: 'DialogIA — Deux intelligences artificielles dialoguant entre appareils',
   },
@@ -2193,8 +2325,30 @@ const SEO_BY_LANG: Record<
     title: 'DialogIA — 连接设备，用多种语言与 AI 畅聊任意话题',
     description:
       '连接您自己或亲友的设备，用多种语言与 AI 畅聊任意话题，亲友也能随时参与讨论并提出辩题；同时提供配置建议、参数调节、故障检测、设备重启与托管 AI。',
+    keywords:
+      'DialogIA, 双AI对话, 多语言AI, 连接亲友设备, 蓝牙音箱调试, 智能电视校准, 故障检测, 托管AI, 远程重启',
     ogLocale: 'zh_CN',
     imageAlt: 'DialogIA — 双智能体跨设备实时语音对话',
+  },
+  it: {
+    htmlLang: 'it',
+    title: 'DialogIA — Dialogo tra IA in più lingue collegando dispositivi',
+    description:
+      'Dialoga con le IA su qualsiasi tema e in più lingue collegando i tuoi dispositivi o quelli di un amico o familiare, che può anche proporre dibattiti. Ricevi consulenza, migliora le impostazioni, rileva guasti, riavvia o delega un’IA.',
+    keywords:
+      'DialogIA, dialogo IA, più lingue, collegare dispositivi amici o famiglia, dibattito tra due IA, IA delegata, audio Bluetooth, Smart TV, diagnosi guasti, riavvio dispositivo',
+    ogLocale: 'it_IT',
+    imageAlt: 'DialogIA — Due intelligenze artificiali in dialogo tra dispositivi',
+  },
+  de: {
+    htmlLang: 'de',
+    title: 'DialogIA — KI-Dialoge in mehreren Sprachen über verbundene Geräte',
+    description:
+      'Diskutiere mit KIs über jedes Thema in mehreren Sprachen, indem du deine Geräte oder die von Freunden bzw. Familie verbindest – inklusive Themenvorschlägen, Beratung, Einstellungsoptimierung, Fehlerdiagnose, Neustart und delegierter KI.',
+    keywords:
+      'DialogIA, KI-Dialog, mehrere Sprachen, Geräte von Freunden verbinden, Debatte zwischen KIs, delegierte KI, Bluetooth-Audio, Smart-TV, Fehlerdiagnose, Gerät neu starten',
+    ogLocale: 'de_DE',
+    imageAlt: 'DialogIA — Zwei künstliche Intelligenzen im Dialog zwischen Geräten',
   },
 };
 
@@ -2206,13 +2360,73 @@ function escapeHtmlAttr(value: string): string {
     .replace(/>/g, '&gt;');
 }
 
-function injectSeoMetadata(html: string, baseUrl: string, rawLang: unknown): string {
+function escapeHtmlText(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function buildLangPath(pathSegment: string, lang: ServerLang): string {
+  const normalized = pathSegment.startsWith('/') ? pathSegment : `/${pathSegment}`;
+  return lang === 'es' ? normalized : `${normalized}?lang=${lang}`;
+}
+
+function buildCrawlableRootHtml(lang: ServerLang, guideSlug: GuideSlug | null): string {
+  const seo = SEO_BY_LANG[lang];
+  const ui = GUIDE_UI_BY_LANG[lang];
+  const guidesBySlug = THEMATIC_GUIDES[lang];
+
+  if (guideSlug) {
+    const guide = guidesBySlug[guideSlug];
+    const otherLinks = GUIDE_SLUGS.filter((slug) => slug !== guideSlug)
+      .map((slug) => {
+        const g = guidesBySlug[slug];
+        return `<li><a href="${escapeHtmlAttr(buildLangPath(`/${slug}`, lang))}">${escapeHtmlText(g.title)}</a> — ${escapeHtmlText(g.summary)}</li>`;
+      })
+      .join('');
+    const faqsHtml = guide.faqs
+      .map(
+        (faq) =>
+          `<div><dt>${escapeHtmlText(faq.q)}</dt><dd>${escapeHtmlText(faq.a)}</dd></div>`
+      )
+      .join('');
+
+    return `<div class="mx-auto max-w-4xl px-6 py-12 text-slate-200"><header><a href="${escapeHtmlAttr(buildLangPath('/', lang))}">DialogIA</a><nav aria-label="Breadcrumb"><a href="${escapeHtmlAttr(buildLangPath('/', lang))}">${escapeHtmlText(ui.backHome)}</a></nav></header><main><article><p>${escapeHtmlText(guide.eyebrow)}</p><h1>${escapeHtmlText(guide.title)}</h1><p>${escapeHtmlText(guide.summary)}</p><p>${escapeHtmlText(guide.body)}</p><section><h2>${escapeHtmlText(ui.faqTitle)}</h2><dl>${faqsHtml}</dl></section></article><nav aria-label="${escapeHtmlAttr(ui.otherGuidesTitle)}"><h2>${escapeHtmlText(ui.otherGuidesTitle)}</h2><ul>${otherLinks}</ul></nav></main></div>`;
+  }
+
+  const guideItemsHtml = GUIDE_SLUGS.map((slug) => {
+    const g = guidesBySlug[slug];
+    const faqPreview = g.faqs[0]
+      ? `<p><strong>${escapeHtmlText(g.faqs[0].q)}</strong> ${escapeHtmlText(g.faqs[0].a)}</p>`
+      : '';
+    return `<li><h3><a href="${escapeHtmlAttr(buildLangPath(`/${slug}`, lang))}">${escapeHtmlText(g.title)}</a></h3><p>${escapeHtmlText(g.summary)}</p>${faqPreview}</li>`;
+  }).join('');
+
+  return `<div class="mx-auto max-w-4xl px-6 py-12 text-slate-200"><header><strong>DialogIA</strong></header><main><h1>${escapeHtmlText(seo.title)}</h1><p>${escapeHtmlText(seo.description)}</p><section><h2>${escapeHtmlText(ui.sectionTitle)}</h2><p>${escapeHtmlText(ui.sectionSubtitle)}</p><ul>${guideItemsHtml}</ul></section></main></div>`;
+}
+
+function injectSeoMetadata(
+  html: string,
+  baseUrl: string,
+  rawLang: unknown,
+  rawPathname: string = '/'
+): string {
   const lang = resolveServerLang(rawLang);
   const seo = SEO_BY_LANG[lang];
-  const canonicalUrl = lang === 'es' ? `${baseUrl}/` : `${baseUrl}/?lang=${lang}`;
+  const guideSlug = resolveGuideSlug(rawPathname);
+  const guide = guideSlug ? THEMATIC_GUIDES[lang][guideSlug] : null;
+  const routePath = guideSlug ? `/${guideSlug}` : '/';
+  const canonicalUrl = `${baseUrl}${buildLangPath(routePath, lang)}`;
   const ogImageUrl = `${baseUrl}/og-cover.jpg`;
-  const safeTitle = escapeHtmlAttr(seo.title);
-  const safeDesc = escapeHtmlAttr(seo.description);
+  const pageTitle = guide ? guide.seoTitle : seo.title;
+  const pageDesc = guide ? guide.seoDescription : seo.description;
+  const pageKeywords = guide ? guide.keywords : seo.keywords;
+  const safeTitle = escapeHtmlAttr(pageTitle);
+  const safeDesc = escapeHtmlAttr(pageDesc);
+  const safeKeywords = escapeHtmlAttr(pageKeywords);
   const safeAlt = escapeHtmlAttr(seo.imageAlt);
 
   let out = html
@@ -2223,20 +2437,24 @@ function injectSeoMetadata(html: string, baseUrl: string, rawLang: unknown): str
       `$1${safeDesc}$2`
     )
     .replace(
+      /(<meta\s+name="keywords"\s+content=")[^"]*(")/,
+      `$1${safeKeywords}$2`
+    )
+    .replace(
       /(<link\s+rel="canonical"\s+href=")[^"]*(")/,
       `$1${canonicalUrl}$2`
     )
     .replace(
       /(<link\s+rel="alternate"\s+hreflang="es"\s+href=")[^"]*(")/,
-      `$1${baseUrl}/$2`
+      `$1${baseUrl}${routePath}$2`
     )
     .replace(
       /(<link\s+rel="alternate"\s+hreflang="x-default"\s+href=")[^"]*(")/,
-      `$1${baseUrl}/$2`
+      `$1${baseUrl}${routePath}$2`
     )
     .replace(
-      /(<link\s+rel="alternate"\s+hreflang="(en|pt|fr|zh)"\s+href=")[^"]*(")/g,
-      `$1${baseUrl}/?lang=$2$3`
+      /(<link\s+rel="alternate"\s+hreflang="(en|pt|fr|it|de|zh)"\s+href=")[^"]*(")/g,
+      `$1${baseUrl}${routePath}?lang=$2$3`
     )
     .replace(
       /(<meta\s+property="og:title"\s+content=")[^"]*(")/,
@@ -2279,29 +2497,73 @@ function injectSeoMetadata(html: string, baseUrl: string, rawLang: unknown): str
       `$1${safeAlt}$2`
     );
 
+  const faqItems = guide
+    ? guide.faqs
+    : GUIDE_SLUGS.flatMap((slug) => THEMATIC_GUIDES[lang][slug].faqs.slice(0, 1));
+
+  const graph: Array<Record<string, unknown>> = [
+    {
+      '@type': 'WebApplication',
+      name: 'DialogIA',
+      alternateName: 'DialogIA — Diálogo entre IAs',
+      url: canonicalUrl,
+      image: ogImageUrl,
+      applicationCategory: 'UtilitiesApplication',
+      operatingSystem: 'All',
+      browserRequirements: 'Requires JavaScript. Web Bluetooth supported on Chrome and Edge.',
+      inLanguage: ['es', 'en', 'pt', 'fr', 'it', 'de', 'zh'],
+      description: pageDesc,
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'USD',
+      },
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: faqItems.map((faq) => ({
+        '@type': 'Question',
+        name: faq.q,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: faq.a,
+        },
+      })),
+    },
+  ];
+
+  if (guide) {
+    graph.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'DialogIA',
+          item: `${baseUrl}${buildLangPath('/', lang)}`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: guide.title,
+          item: canonicalUrl,
+        },
+      ],
+    });
+  }
+
   const jsonLdPayload = JSON.stringify({
     '@context': 'https://schema.org',
-    '@type': 'WebApplication',
-    name: 'DialogIA',
-    alternateName: 'DialogIA — Diálogo entre IAs',
-    url: `${baseUrl}/`,
-    image: ogImageUrl,
-    applicationCategory: 'UtilitiesApplication',
-    operatingSystem: 'All',
-    browserRequirements: 'Requires JavaScript. Web Bluetooth supported on Chrome and Edge.',
-    inLanguage: ['es', 'en', 'pt', 'fr', 'zh'],
-    description: seo.description,
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'USD',
-    },
-  });
+    '@graph': graph,
+  }).replace(/</g, '\\u003c');
 
   out = out.replace(
     /(<script id="dialogia-jsonld" type="application\/ld\+json">)[\s\S]*?(<\/script>)/,
     `$1${jsonLdPayload}$2`
   );
+
+  const crawlableHtml = buildCrawlableRootHtml(lang, guideSlug);
+  out = out.replace('<div id="root"></div>', `<div id="root">${crawlableHtml}</div>`);
 
   return out;
 }
@@ -2334,34 +2596,41 @@ async function startServer() {
   app.get('/sitemap.xml', (req, res) => {
     const baseUrl = resolveAppBaseUrl(req);
     const lastmod = new Date().toISOString().split('T')[0];
-    const alternates = [
-      { hreflang: 'es', href: `${baseUrl}/` },
-      { hreflang: 'en', href: `${baseUrl}/?lang=en` },
-      { hreflang: 'pt', href: `${baseUrl}/?lang=pt` },
-      { hreflang: 'fr', href: `${baseUrl}/?lang=fr` },
-      { hreflang: 'zh', href: `${baseUrl}/?lang=zh` },
-      { hreflang: 'x-default', href: `${baseUrl}/` },
-    ];
-    const alternateTags = alternates
-      .map(
-        (alt) =>
-          `    <xhtml:link rel="alternate" hreflang="${alt.hreflang}" href="${escapeHtmlAttr(alt.href)}" />`
-      )
-      .join('\n');
+    const routePaths = ['/', ...GUIDE_SLUGS.map((slug) => `/${slug}`)];
+    const langs: ServerLang[] = ['es', 'en', 'pt', 'fr', 'it', 'de', 'zh'];
 
-    const urls = [
-      { loc: `${baseUrl}/`, priority: '1.0' },
-      { loc: `${baseUrl}/?lang=en`, priority: '0.8' },
-      { loc: `${baseUrl}/?lang=pt`, priority: '0.8' },
-      { loc: `${baseUrl}/?lang=fr`, priority: '0.8' },
-      { loc: `${baseUrl}/?lang=zh`, priority: '0.8' },
-    ];
+    const urlNodes = routePaths
+      .flatMap((routePath) => {
+        const alternates = [
+          { hreflang: 'es', href: `${baseUrl}${routePath}` },
+          { hreflang: 'en', href: `${baseUrl}${routePath}?lang=en` },
+          { hreflang: 'pt', href: `${baseUrl}${routePath}?lang=pt` },
+          { hreflang: 'fr', href: `${baseUrl}${routePath}?lang=fr` },
+          { hreflang: 'it', href: `${baseUrl}${routePath}?lang=it` },
+          { hreflang: 'de', href: `${baseUrl}${routePath}?lang=de` },
+          { hreflang: 'zh', href: `${baseUrl}${routePath}?lang=zh` },
+          { hreflang: 'x-default', href: `${baseUrl}${routePath}` },
+        ];
+        const alternateTags = alternates
+          .map(
+            (alt) =>
+              `    <xhtml:link rel="alternate" hreflang="${alt.hreflang}" href="${escapeHtmlAttr(alt.href)}" />`
+          )
+          .join('\n');
 
-    const urlNodes = urls
-      .map(
-        (u) =>
-          `  <url>\n    <loc>${escapeHtmlAttr(u.loc)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${u.priority}</priority>\n${alternateTags}\n  </url>`
-      )
+        return langs.map((lang) => {
+          const loc = `${baseUrl}${buildLangPath(routePath, lang)}`;
+          const priority =
+            routePath === '/'
+              ? lang === 'es'
+                ? '1.0'
+                : '0.8'
+              : lang === 'es'
+                ? '0.9'
+                : '0.8';
+          return `  <url>\n    <loc>${escapeHtmlAttr(loc)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${priority}</priority>\n${alternateTags}\n  </url>`;
+        });
+      })
       .join('\n');
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urlNodes}\n</urlset>\n`;
@@ -2399,11 +2668,17 @@ async function startServer() {
       }
       next();
     });
-    app.get(['/', '/index.html'], async (req, res, next) => {
+    const devHtmlRoutes = ['/', '/index.html', ...GUIDE_SLUGS.map((slug) => `/${slug}`)];
+    app.get(devHtmlRoutes, async (req, res, next) => {
       try {
         const template = fs.readFileSync(path.resolve(__dirname, 'index.html'), 'utf-8');
         const transformed = await vite.transformIndexHtml(req.originalUrl, template);
-        const finalHtml = injectSeoMetadata(transformed, resolveAppBaseUrl(req), req.query.lang);
+        const finalHtml = injectSeoMetadata(
+          transformed,
+          resolveAppBaseUrl(req),
+          req.query.lang,
+          req.path
+        );
         res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(finalHtml);
       } catch (err) {
         next(err);
@@ -2422,7 +2697,12 @@ async function startServer() {
         res.sendFile(prodTemplatePath);
         return;
       }
-      const finalHtml = injectSeoMetadata(prodTemplate, resolveAppBaseUrl(req), req.query.lang);
+      const finalHtml = injectSeoMetadata(
+        prodTemplate,
+        resolveAppBaseUrl(req),
+        req.query.lang,
+        req.path
+      );
       res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(finalHtml);
     });
   }
