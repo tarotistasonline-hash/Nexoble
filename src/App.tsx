@@ -1594,9 +1594,9 @@ function NexoBleApp() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#040814] text-slate-100">
       {/* Top Bar: marca, navegación, idioma visible, limpiar historial y acción principal */}
-      <header className="sticky top-0 z-30 bg-[#0c0f16]/90 backdrop-blur-md border-b border-white/[0.08] px-4 sm:px-6 py-3 flex items-center justify-between gap-4 lg:gap-8">
+      <header className="sticky top-0 z-30 bg-[#060c1d]/90 backdrop-blur-md border-b border-blue-200/[0.08] px-4 sm:px-6 py-3 flex items-center justify-between gap-4 lg:gap-8">
         <a
           href="/"
           onClick={(e) => {
@@ -1653,7 +1653,7 @@ function NexoBleApp() {
       </header>
 
       {/* Navegación compacta y acceso rápido en pantallas medianas y pequeñas */}
-      <div className="lg:hidden bg-[#0c0f16] border-b border-white/[0.08] px-4 py-2 flex items-center gap-2 overflow-x-auto">
+      <div className="lg:hidden bg-[#060c1d] border-b border-blue-200/[0.08] px-4 py-2 flex items-center gap-2 overflow-x-auto">
         {navItems.map((item) => (
           <button
             key={item.id}
@@ -1729,21 +1729,19 @@ function NexoBleApp() {
 
           {(activeTab === 'devices' || activeTab === 'dialogue') && !selectedDevice && !activeGuideSlug && (
             <>
-              <section className="bg-[#0e1219] border border-white/[0.08] rounded-xl overflow-hidden shadow-xl shadow-black/25">
-                <div className="p-6 sm:px-8 sm:py-9 text-left space-y-4 bg-gradient-to-b from-white/[0.03] to-transparent">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="space-y-2 flex-1 min-w-0">
-                      <p className="text-xs font-medium tracking-wider uppercase text-blue-400">
-                        {dict.hero.eyebrow}
-                      </p>
-                      <JustifiedHeadline
-                        text={dict.hero.title}
-                        className="font-editorial text-white text-2xl sm:text-3xl font-semibold leading-[1.18]"
-                      />
-                    </div>
-                    <div className="shrink-0 self-start sm:self-center">
-                      <MiniDialogueBots onInteract={() => handleStartInstantDemo()} />
-                    </div>
+              <section className="bg-[#070e22] border border-blue-300/[0.11] rounded-xl overflow-hidden shadow-xl shadow-black/40">
+                <div className="p-6 sm:px-8 sm:py-9 text-left space-y-4 bg-gradient-to-b from-[#0a1430]/75 via-[#070e22] to-[#060c1d]">
+                  <div className="space-y-2">
+                    <p className="text-xs font-medium tracking-wider uppercase text-blue-400">
+                      {dict.hero.eyebrow}
+                    </p>
+                    <JustifiedHeadline
+                      text={dict.hero.title}
+                      className="font-editorial text-white text-2xl sm:text-3xl font-semibold leading-[1.18]"
+                    />
+                  </div>
+                  <div className="flex justify-center py-1.5">
+                    <MiniDialogueBots onInteract={() => handleStartInstantDemo()} />
                   </div>
                   <p className="text-sm text-slate-300 leading-relaxed text-justify">
                     {dict.hero.subtitle}
@@ -1801,7 +1799,7 @@ function NexoBleApp() {
                   </button>
                 </div>
 
-                <div className="border-t border-white/[0.07] bg-[#0a0d13] p-6 sm:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                <div className="border-t border-blue-200/[0.08] bg-[#050a18] p-6 sm:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                   <div className="space-y-1.5 flex-1 min-w-0">
                     <p className="text-xs font-medium text-slate-400">{dict.hero.logsEyebrow}</p>
                     <JustifiedHeadline
@@ -1897,7 +1895,7 @@ function NexoBleApp() {
         </main>
       </div>
 
-      <footer className="border-t border-white/[0.07] bg-[#0a0d13] px-6 py-3 space-y-2 text-xs text-slate-400">
+      <footer className="border-t border-blue-200/[0.08] bg-[#050a18] px-6 py-3 space-y-2 text-xs text-slate-400">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span>{dict.footer.tagline}</span>

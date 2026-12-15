@@ -19,7 +19,7 @@ export function MiniDialogueBots({ onInteract }: MiniDialogueBotsProps) {
         }
       }}
       title={dict.hero.dialogueEyebrow}
-      className={`relative group bg-[#090c11]/85 hover:bg-[#0c1017] border border-white/[0.08] hover:border-blue-500/30 rounded-xl px-3.5 py-2.5 shadow-lg shadow-black/40 backdrop-blur-xs select-none transition-all duration-200 ${
+      className={`relative group inline-flex items-center justify-center bg-[#040917] hover:bg-[#071029] border border-blue-400/25 hover:border-blue-400/45 rounded-xl px-5 py-3 shadow-lg shadow-blue-950/50 select-none transition-all duration-200 ${
         onInteract ? 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500' : ''
       }`}
     >
@@ -113,7 +113,7 @@ export function MiniDialogueBots({ onInteract }: MiniDialogueBotsProps) {
       `}</style>
 
       {/* Cabezas de robots dialogando */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center justify-center gap-4">
         {/* Robot 1: Nexo IA (Azul / Cian) */}
         <div className="anim-bot-a flex flex-col items-center">
           <svg

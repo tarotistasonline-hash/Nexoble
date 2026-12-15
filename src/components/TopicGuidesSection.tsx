@@ -19,7 +19,7 @@ export function TopicGuidesGrid({ lang, onSelectGuide }: TopicGuidesGridProps) {
   return (
     <section
       aria-labelledby="thematic-guides-heading"
-      className="bg-[#0e1219] border border-white/[0.08] rounded-xl overflow-hidden shadow-xl shadow-black/20"
+      className="bg-[#070e22] border border-blue-300/[0.11] rounded-xl overflow-hidden shadow-xl shadow-black/30"
     >
       <div className="p-6 sm:px-8 border-b border-white/[0.07] space-y-1.5">
         <p className="text-xs font-medium tracking-wider uppercase text-blue-400">
@@ -47,7 +47,7 @@ export function TopicGuidesGrid({ lang, onSelectGuide }: TopicGuidesGridProps) {
                 e.preventDefault();
                 onSelectGuide(slug);
               }}
-              className="group bg-[#0e1219] hover:bg-[#121722] p-6 sm:px-8 flex flex-col justify-between gap-4 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+              className="group bg-[#070e22] hover:bg-[#0b1530] p-6 sm:px-8 flex flex-col justify-between gap-4 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
             >
               <div className="space-y-2">
                 <p className="text-xs font-medium text-slate-400 tabular-nums">
@@ -95,8 +95,8 @@ export function TopicGuideDetail({
   const otherSlugs = GUIDE_SLUGS.filter((s) => s !== slug);
 
   return (
-    <article className="bg-[#0e1219] border border-white/[0.08] rounded-xl overflow-hidden shadow-xl shadow-black/25">
-      <div className="p-6 sm:px-8 sm:py-8 space-y-5 bg-gradient-to-b from-white/[0.03] to-transparent">
+    <article className="bg-[#070e22] border border-blue-300/[0.11] rounded-xl overflow-hidden shadow-xl shadow-black/30">
+      <div className="p-6 sm:px-8 sm:py-8 space-y-5 bg-gradient-to-b from-[#0a1430]/75 via-[#070e22] to-[#060c1d]">
         <a
           href="/"
           onClick={(e) => {
@@ -159,7 +159,7 @@ export function TopicGuideDetail({
         </div>
       </div>
 
-      <div className="border-t border-white/[0.08] bg-[#0a0d13] p-6 sm:px-8 space-y-3">
+      <div className="border-t border-blue-200/[0.08] bg-[#050a18] p-6 sm:px-8 space-y-3">
         <h2 className="text-xs font-medium uppercase tracking-wider text-slate-400">
           {ui.otherGuidesTitle}
         </h2>
@@ -174,7 +174,7 @@ export function TopicGuideDetail({
                   e.preventDefault();
                   onSelectGuide(otherSlug);
                 }}
-                className="group p-3.5 rounded-lg bg-[#0e1219] border border-white/[0.07] hover:border-blue-500/40 transition-colors flex flex-col justify-between gap-2"
+                className="group p-3.5 rounded-lg bg-[#070e22] border border-blue-200/[0.08] hover:border-blue-500/40 transition-colors flex flex-col justify-between gap-2"
               >
                 <div className="space-y-1">
                   <p className="text-[11px] font-medium text-slate-400">{other.eyebrow}</p>

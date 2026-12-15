@@ -42,7 +42,7 @@ export function DeviceSidebar({
   const connectedCount = devices.filter((d) => d.connected).length;
 
   return (
-    <aside className="w-full lg:w-72 shrink-0 border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-[#0b0e14] flex flex-col">
+    <aside className="w-full lg:w-72 shrink-0 border-b lg:border-b-0 lg:border-r border-blue-200/[0.08] bg-[#060b1a] flex flex-col">
       <div className="px-4 py-4 border-b border-white/[0.07] flex items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-semibold text-slate-100">{dict.sidebar.title}</h2>
