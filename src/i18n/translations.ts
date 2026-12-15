@@ -62,7 +62,16 @@ const es = {
     subtitle:
       'En principio, las inteligencias artificiales pueden dialogar en voz alta y en varios idiomas sobre cualquier tema de interés general o particular —ya sea con tus dispositivos o conectando el de un amigo o familiar, quien también puede intervenir y proponer temas de debate. Además, sobre celulares, Smart TV, equipos de audio, auriculares, tablets, relojes o PCs autorizados, te asesoran, ajustan su configuración, detectan fallas, los reinician y hasta permiten delegar una IA a los que no la tengan.',
     pairCta: 'Vincular dispositivo ahora',
+    tryDemoCta: 'Probar diálogo en 1 clic',
     receiverCta: 'Entrar en Modo Receptor',
+    demoDeviceName: 'Equipo de Prueba (Amigo)',
+    demoDeviceBrand: 'Demo interactiva · Sin hardware',
+    demoAiName: 'Auri IA',
+    demoAiEngine: 'IA de Prueba Instantánea (DialogIA)',
+    demoAiPersona:
+      'IA del dispositivo de prueba (como el celular o equipo de audio de un amigo), lista para debatir cualquier tema contigo o asesorarte al instante.',
+    demoStarterTopic:
+      'Hola! Este es un ejemplo rápido: debatan en forma amena cómo la inteligencia artificial puede ayudarnos en la vida diaria, y den un consejo práctico para mejorar el sonido de un equipo de audio o Smart TV.',
     dialogueEyebrow: 'Experiencia principal · Diálogo IA ↔ IA en varios idiomas',
     dialogueTitle: 'Debates libres con amigos o familia, asesoría técnica e IA delegada',
     dialogueBody:
@@ -153,6 +162,7 @@ const es = {
     addBtn: 'Añadir',
     emptyText: 'No tienes dispositivos en la lista.',
     emptyCta: 'Vincular celular, TV, audio u otro equipo',
+    tryDemoCta: 'Probar diálogo en 1 clic',
     demoSim: 'Simulador local de prueba',
     connected: 'Conectado',
     disconnected: 'Desconectado',
@@ -365,6 +375,9 @@ const es = {
       'Escribe o habla con el micrófono sobre cualquier tema de interés general o particular —tú o la persona con la que conectaste el equipo— pide asesoría técnica o elige una sugerencia de la izquierda.',
     localPrivacyNote:
       'Tus diálogos solo se guardan temporalmente en este navegador (no se publican) y puedes borrarlos en cualquier momento con "Limpiar historial".',
+    demoNotice:
+      'Estás en una prueba instantánea sin hardware físico: ya puedes escuchar el diálogo, escribir tu propio tema o probar recomendaciones.',
+    demoPairRealBtn: 'Vincular equipo real',
     stopMsgAria: 'Detener audio',
     hearMsgAria: 'Escuchar mensaje',
     stopShort: 'Detener',
@@ -742,7 +755,16 @@ const en: TranslationDict = {
     subtitle:
       'First and foremost, the AIs can converse aloud in multiple languages on any general or personal topic—whether using your own devices or connecting a friend’s or family member’s device, who can also join in and propose debate topics. Plus, across authorized phones, Smart TVs, audio systems, headphones, tablets, watches, or PCs, they advise you, adjust settings, detect faults, restart them, and even delegate an AI to devices without one.',
     pairCta: 'Pair a device now',
+    tryDemoCta: 'Try dialogue in 1 click',
     receiverCta: 'Enter Receiver Mode',
+    demoDeviceName: 'Sample Friend Device',
+    demoDeviceBrand: 'Interactive Demo · No hardware needed',
+    demoAiName: 'Auri AI',
+    demoAiEngine: 'Instant Demo AI (DialogIA)',
+    demoAiPersona:
+      'Sample partner AI (like a friend’s phone or audio system), ready to debate any topic or give instant technical advice.',
+    demoStarterTopic:
+      'Hi! Quick live example: have a friendly debate on how AI can help us in everyday life, plus share one practical tip to improve audio or Smart TV sound clarity.',
     dialogueEyebrow: 'Core experience · Multilingual AI ↔ AI Voice Dialogue',
     dialogueTitle: 'Open debates with friends or family, tech advice & delegated AI',
     dialogueBody:
@@ -833,6 +855,7 @@ const en: TranslationDict = {
     addBtn: 'Add',
     emptyText: 'No devices in your list yet.',
     emptyCta: 'Pair phone, TV, audio, or other device',
+    tryDemoCta: 'Try dialogue in 1 click',
     demoSim: 'Local test simulator',
     connected: 'Connected',
     disconnected: 'Disconnected',
@@ -1045,6 +1068,9 @@ const en: TranslationDict = {
       'Type or speak with the microphone about any general or personal topic—from you or the friend/relative linked to this session—ask for technical advice, or pick a suggestion on the left.',
     localPrivacyNote:
       'Your dialogues are kept privately in this browser only (never published), and you can wipe them anytime using "Clear history".',
+    demoNotice:
+      'You are in an instant test session without physical hardware: listen to the dialogue, enter any topic of your own, or try device advice.',
+    demoPairRealBtn: 'Pair real device',
     stopMsgAria: 'Stop audio',
     hearMsgAria: 'Listen to message',
     stopShort: 'Stop',
@@ -1413,7 +1439,16 @@ const pt: TranslationDict = {
     subtitle:
       'Antes de tudo, as inteligências artificiais podem dialogar em voz alta e em vários idiomas sobre qualquer tema de interesse geral ou particular —seja com seus aparelhos ou conectando o de um amigo ou familiar, que também pode participar e propor debates. Além disso, em celulares, Smart TVs, equipamentos de áudio, fones, tablets, relógios ou PCs autorizados, elas orientam você, ajustam configurações, detectam falhas, reiniciam e permitem delegar uma IA a equipamentos que não tenham.',
     pairCta: 'Vincular dispositivo agora',
+    tryDemoCta: 'Testar diálogo em 1 clique',
     receiverCta: 'Entrar no Modo Receptor',
+    demoDeviceName: 'Aparelho de Teste (Amigo)',
+    demoDeviceBrand: 'Demo interativa · Sem aparelho físico',
+    demoAiName: 'Auri IA',
+    demoAiEngine: 'IA de Teste Instantâneo (DialogIA)',
+    demoAiPersona:
+      'IA do aparelho de teste (como o celular ou som de um amigo), pronta para debater qualquer tema ou dar dicas técnicas na hora.',
+    demoStarterTopic:
+      'Olá! Exemplo rápido: debatam de forma leve como a IA pode ajudar no dia a dia e deem uma dica prática para melhorar o som de um aparelho de áudio ou Smart TV.',
     dialogueEyebrow: 'Experiência principal · Diálogo IA ↔ IA em vários idiomas',
     dialogueTitle: 'Debates livres com amigos ou família, consultoria técnica e IA delegada',
     dialogueBody:
@@ -1504,6 +1539,7 @@ const pt: TranslationDict = {
     addBtn: 'Adicionar',
     emptyText: 'Você ainda não tem dispositivos na lista.',
     emptyCta: 'Vincular celular, TV, áudio ou outro',
+    tryDemoCta: 'Testar diálogo em 1 clique',
     demoSim: 'Simulador local de testes',
     connected: 'Conectado',
     disconnected: 'Desconectado',
@@ -1716,6 +1752,9 @@ const pt: TranslationDict = {
       'Escreva ou fale pelo microfone sobre qualquer tema de interesse geral ou particular —você ou o amigo/familiar conectado— peça consultoria técnica ou escolha uma sugestão à esquerda.',
     localPrivacyNote:
       'Seus diálogos permanecem privados apenas neste navegador (nunca são publicados) e você pode apagá-los a qualquer momento em "Limpar histórico".',
+    demoNotice:
+      'Você está em um teste instantâneo sem aparelho físico: já pode ouvir o diálogo, digitar seu próprio tema ou testar sugestões.',
+    demoPairRealBtn: 'Vincular aparelho real',
     stopMsgAria: 'Parar áudio',
     hearMsgAria: 'Ouvir mensagem',
     stopShort: 'Parar',
@@ -2088,7 +2127,16 @@ const fr: TranslationDict = {
     subtitle:
       'Avant tout, les intelligences artificielles peuvent dialoguer à voix haute et en plusieurs langues sur tout sujet d’intérêt général ou particulier —avec vos propres appareils ou celui d’un ami ou proche, qui peut aussi intervenir et proposer des thèmes de débat. En plus, sur mobiles, Smart TV, audio, casques, tablettes, montres ou PC autorisés, elles vous conseillent, ajustent leurs réglages, détectent les pannes, redémarrent et délèguent une IA à ceux qui n’en ont pas.',
     pairCta: 'Associer un appareil',
+    tryDemoCta: 'Tester le dialogue en 1 clic',
     receiverCta: 'Passer en Mode Récepteur',
+    demoDeviceName: 'Appareil d’essai (Ami)',
+    demoDeviceBrand: 'Démo interactive · Sans matériel',
+    demoAiName: 'Auri IA',
+    demoAiEngine: 'IA Démo Instantanée (DialogIA)',
+    demoAiPersona:
+      'IA de l’appareil de test (comme le mobile ou l’audio d’un ami), prête à débattre de tout sujet ou conseiller en direct.',
+    demoStarterTopic:
+      'Bonjour ! Exemple rapide : débattez avec naturel de la façon dont l’IA peut aider au quotidien, puis donnez un conseil concret pour améliorer le son d’une TV ou chaîne audio.',
     dialogueEyebrow: 'Expérience phare · Dialogue IA ↔ IA multilingue',
     dialogueTitle: 'Débats libres avec amis ou famille, conseils techniques et IA déléguée',
     dialogueBody:
@@ -2179,6 +2227,7 @@ const fr: TranslationDict = {
     addBtn: 'Ajouter',
     emptyText: 'Aucun appareil dans votre liste.',
     emptyCta: 'Associer mobile, TV, audio ou autre',
+    tryDemoCta: 'Tester en 1 clic',
     demoSim: 'Simulateur local de test',
     connected: 'Connecté',
     disconnected: 'Déconnecté',
@@ -2391,6 +2440,9 @@ const fr: TranslationDict = {
       'Écrivez ou parlez au micro sur un sujet général ou particulier —vous ou l’ami/proche connecté— demandez un conseil technique ou choisissez une suggestion à gauche.',
     localPrivacyNote:
       'Vos dialogues restent privés uniquement dans ce navigateur (jamais publiés) et peuvent être supprimés à tout moment via « Effacer l’historique ».',
+    demoNotice:
+      'Vous êtes en essai instantané sans appareil physique : écoutez le dialogue, proposez votre propre sujet ou testez les conseils techniques.',
+    demoPairRealBtn: 'Associer un vrai appareil',
     stopMsgAria: 'Arrêter l’audio',
     hearMsgAria: 'Écouter le message',
     stopShort: 'Arrêter',
@@ -2763,7 +2815,16 @@ const zh: TranslationDict = {
     subtitle:
       '首先，智能体能用多种语言就你提出的任何通用或个人话题实时语音对话——无论是连接你自己的设备，还是朋友、家人的手机，对方都能一起加入并提出讨论话题。此外，在获授权的手机、智能电视、音响、耳机、平板、手表或电脑上，AI 还能提供建议、调整设置、检测故障、重启设备，甚至为没有 AI 的设备分配专属托管 AI。',
     pairCta: '立即配对设备',
+    tryDemoCta: '一键体验双 AI 对话',
     receiverCta: '进入接收端模式',
+    demoDeviceName: '体验设备（好友端）',
+    demoDeviceBrand: '即时交互演示 · 无需实体设备',
+    demoAiName: 'Auri AI',
+    demoAiEngine: '即时体验智能体（DialogIA）',
+    demoAiPersona:
+      '模拟好友手机或音响端的智能体，可立即与 Nexo AI 展开多语言讨论或提供设备调节建议。',
+    demoStarterTopic:
+      '你好！请做一个快速现场演示：用轻松自然的方式探讨人工智能如何帮助日常生活，并顺便给出一项改善音响或智能电视人声清晰度的实用建议。',
     dialogueEyebrow: '核心体验 · 多语种 AI ↔ AI 语音对话',
     dialogueTitle: '亲友共同参与自由辩论、设备调优与托管 AI 实时发声',
     dialogueBody:
@@ -2850,6 +2911,7 @@ const zh: TranslationDict = {
     addBtn: '添加',
     emptyText: '列表中暂无设备。',
     emptyCta: '配对手机、电视、音响或其他设备',
+    tryDemoCta: '一键体验对话',
     demoSim: '本地测试模拟器',
     connected: '已连接',
     disconnected: '未连接',
@@ -3055,6 +3117,9 @@ const zh: TranslationDict = {
     emptyTitle: '提出任意话题即可开始对话',
     emptyBody: '使用文字或麦克风由您或连线的亲友输入任意通用/个人话题、咨询设备建议，或点击左侧推荐话题聆听双 AI 对话。',
     localPrivacyNote: '您的对话仅私密暂存于当前浏览器（绝不会公开），可随时点击“清空历史记录”一键清除。',
+    demoNotice:
+      '当前为免硬件即时体验模式：你可以直接收听对话、输入任何新话题，或测试设备优化建议。',
+    demoPairRealBtn: '配对真实设备',
     stopMsgAria: '停止播放',
     hearMsgAria: '朗读此消息',
     stopShort: '停止',

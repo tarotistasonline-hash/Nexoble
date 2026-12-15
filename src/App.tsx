@@ -1,8 +1,8 @@
 import { Component, ErrorInfo, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Play, Trash2 } from 'lucide-react';
 import { User, onAuthStateChanged } from 'firebase/auth';
 import { AICommandPanel } from './components/AICommandPanel';
-import { AIDialoguePanel } from './components/AIDialoguePanel';
+import { AIDialoguePanel, unlockDialogueAudio } from './components/AIDialoguePanel';
 import { BluetoothPairModal } from './components/BluetoothPairModal';
 import { DeviceHardwarePanel } from './components/DeviceHardwarePanel';
 import { DeviceSidebar } from './components/DeviceSidebar';
@@ -64,6 +64,7 @@ const DEMO_DEVICE_IDS = new Set([
   'phone-personal',
   'soundbar-atmos',
   'lamp-ambient',
+  'demo-instant-friend',
 ]);
 
 function isLegacyDemoId(id: string): boolean {
@@ -496,7 +497,10 @@ function NexoBleApp() {
   } | null>(null);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.devices, JSON.stringify(devices));
+    localStorage.setItem(
+      STORAGE_KEYS.devices,
+      JSON.stringify(devices.filter((d) => !d.isDemo))
+    );
   }, [devices]);
 
   useEffect(() => {
@@ -1232,12 +1236,13 @@ function NexoBleApp() {
     );
   }
 
-  async function handleStartDialogue(topic: string) {
-    if (!selectedDevice || !selectedDevice.hasInstalledAI || !selectedDevice.connected) return;
+  async function handleStartDialogue(topic: string, overrideDevice?: BluetoothDeviceModel) {
+    const targetDevice = overrideDevice || selectedDevice;
+    if (!targetDevice || !targetDevice.hasInstalledAI || !targetDevice.connected) return;
     setIsDialoguing(true);
     setBannerNotice(null);
 
-    const existing = dialogues[selectedDevice.id];
+    const existing = dialogues[targetDevice.id];
 
     try {
       const res = await fetch('/api/ai/dialogue', {
@@ -1245,10 +1250,12 @@ function NexoBleApp() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           topic,
-          device: selectedDevice,
-          allDevices: devices.filter((d) => d.connected),
+          device: targetDevice,
+          allDevices: overrideDevice
+            ? [overrideDevice, ...devices.filter((d) => d.connected && d.id !== overrideDevice.id)]
+            : devices.filter((d) => d.connected),
           previousMessages: existing?.turns || [],
-          transport: selectedDevice.transport || 'bluetooth',
+          transport: targetDevice.transport || 'bluetooth',
           lang,
         }),
       });
@@ -1272,18 +1279,18 @@ function NexoBleApp() {
       for (const turn of newTurns) {
         appendLog({
           direction: 'AI_SYNC',
-          deviceId: selectedDevice.id,
-          deviceName: selectedDevice.name,
+          deviceId: targetDevice.id,
+          deviceName: targetDevice.name,
           characteristic:
-            selectedDevice.transport === 'internet'
+            targetDevice.transport === 'internet'
               ? 'HTTPS Bridge · AI Sync'
               : '0xA910 · AI Bridge',
           payload: turn.blePacketPreview,
           summary: `${turn.speakerName}: ${turn.message.slice(0, 88)}${turn.message.length > 88 ? '...' : ''}`,
         });
 
-        if (selectedDevice.bridgeCode) {
-          const hostToken = bridgeHostTokensRef.current.get(selectedDevice.bridgeCode);
+        if (targetDevice.bridgeCode) {
+          const hostToken = bridgeHostTokensRef.current.get(targetDevice.bridgeCode);
           if (hostToken) {
             void fetch('/api/bridge/push', {
               method: 'POST',
@@ -1292,7 +1299,7 @@ function NexoBleApp() {
                 'x-bridge-host-token': hostToken,
               },
               body: JSON.stringify({
-                code: selectedDevice.bridgeCode,
+                code: targetDevice.bridgeCode,
                 dialogueMessage: {
                   speakerName: turn.speakerName,
                   message: turn.message,
@@ -1302,9 +1309,9 @@ function NexoBleApp() {
           }
         }
 
-        if (selectedDevice.isClassicSerial) {
+        if (targetDevice.isClassicSerial) {
           void sendClassicSerialMessage(
-            selectedDevice.id,
+            targetDevice.id,
             JSON.stringify({ speaker: turn.speakerName, message: turn.message })
           );
         }
@@ -1312,11 +1319,11 @@ function NexoBleApp() {
 
       setDialogues((prev) => ({
         ...prev,
-        [selectedDevice.id]: {
-          deviceId: selectedDevice.id,
-          deviceName: selectedDevice.name,
-          remoteAIName: selectedDevice.aiProfile?.name || dict.common.remoteAiDefault,
-          turns: [...(prev[selectedDevice.id]?.turns || []), ...newTurns],
+        [targetDevice.id]: {
+          deviceId: targetDevice.id,
+          deviceName: targetDevice.name,
+          remoteAIName: targetDevice.aiProfile?.name || dict.common.remoteAiDefault,
+          turns: [...(prev[targetDevice.id]?.turns || []), ...newTurns],
           consensusSummary: data.consensusSummary,
           agreedActions: Array.isArray(data.agreedActions) ? data.agreedActions : [],
           applied: false,
@@ -1467,6 +1474,69 @@ function NexoBleApp() {
     });
   }
 
+  function handleStartInstantDemo() {
+    if (isDialoguing) return;
+    unlockDialogueAudio();
+
+    const demoId = 'demo-instant-friend';
+    const existingDemo = devices.find((d) => d.id === demoId);
+    const demoDevice: BluetoothDeviceModel = existingDemo
+      ? { ...existingDemo, connected: true, hasInstalledAI: true }
+      : {
+          id: demoId,
+          name: dict.hero.demoDeviceName,
+          brandModel: dict.hero.demoDeviceBrand,
+          kind: 'audio',
+          address: 'DEMO-IA-01',
+          connected: true,
+          isPhysicalBLE: false,
+          isDemo: true,
+          transport: 'internet',
+          rssi: -46,
+          hasInstalledAI: true,
+          aiProfile: {
+            name: dict.hero.demoAiName,
+            engine: dict.hero.demoAiEngine,
+            capabilities: [
+              dict.origins.delegatedCap1,
+              dict.origins.delegatedCap2,
+              dict.origins.delegatedCap3,
+            ],
+            persona: dict.hero.demoAiPersona,
+          },
+          state: {
+            power: true,
+            volume: 42,
+            mute: false,
+            brightness: 75,
+            mode: 'Estándar',
+            source: 'Spotify',
+            spatialAudio: true,
+            sleepTimer: 0,
+            playback: 'playing',
+            batteryLevel: 92,
+          },
+          gattServices: [
+            '0x1800 · Generic Access',
+            '0x180F · Battery Service',
+            '0xA910 · AI Dialogue Bridge',
+          ],
+          lastSyncAt: nowTime(),
+        };
+
+    setDevices((prev) =>
+      existingDemo
+        ? prev.map((d) => (d.id === demoId ? demoDevice : d))
+        : [demoDevice, ...prev]
+    );
+    setSelectedDeviceId(demoId);
+    setActiveTab('dialogue');
+
+    if (!dialogues[demoId]?.turns?.length) {
+      void handleStartDialogue(dict.hero.demoStarterTopic, demoDevice);
+    }
+  }
+
   const navItems: { id: ActiveTab; label: string }[] = [
     { id: 'devices', label: dict.nav.devices },
     { id: 'dialogue', label: dict.nav.dialogue },
@@ -1574,6 +1644,7 @@ function NexoBleApp() {
           onToggleConnection={handleToggleConnection}
           onRemoveDevice={handleRemoveDevice}
           onOpenPairModal={() => setPairModalOpen(true)}
+          onStartInstantDemo={handleStartInstantDemo}
         />
 
         <main className="flex-1 min-w-0 p-6 lg:p-8 max-w-6xl w-full mx-auto space-y-6">
@@ -1610,7 +1681,7 @@ function NexoBleApp() {
                     />
                   </div>
                   <div className="shrink-0 self-start sm:self-center">
-                    <MiniDialogueBots onInteract={() => setPairModalOpen(true)} />
+                    <MiniDialogueBots onInteract={handleStartInstantDemo} />
                   </div>
                 </div>
                 <p className="text-sm text-slate-300 leading-relaxed text-justify">
@@ -1619,8 +1690,16 @@ function NexoBleApp() {
                 <div className="flex flex-wrap items-center justify-start gap-3 pt-2">
                   <button
                     type="button"
+                    onClick={handleStartInstantDemo}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors duration-150 shadow-sm shadow-blue-950/60 cursor-pointer whitespace-nowrap"
+                  >
+                    <Play className="w-4 h-4 fill-current shrink-0" />
+                    <span>{dict.hero.tryDemoCta}</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setPairModalOpen(true)}
-                    className="px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors duration-150 shadow-sm shadow-blue-950/60 cursor-pointer whitespace-nowrap"
+                    className="px-5 py-2.5 text-sm font-medium text-slate-100 bg-white/[0.06] hover:bg-white/[0.11] border border-white/[0.14] rounded-lg transition-colors duration-150 cursor-pointer whitespace-nowrap"
                   >
                     {dict.hero.pairCta}
                   </button>
@@ -1653,10 +1732,11 @@ function NexoBleApp() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setPairModalOpen(true)}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-blue-600/90 hover:bg-blue-500 rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer self-start md:self-center"
+                  onClick={handleStartInstantDemo}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600/90 hover:bg-blue-500 rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer self-start md:self-center"
                 >
-                  {dict.hero.dialogueCta}
+                  <Play className="w-3.5 h-3.5 fill-current shrink-0" />
+                  <span>{dict.hero.tryDemoCta}</span>
                 </button>
               </div>
 
@@ -1736,6 +1816,7 @@ function NexoBleApp() {
                 });
               }}
               onSwitchToControl={() => setActiveTab('control')}
+              onOpenPairModal={() => setPairModalOpen(true)}
               voiceQuota={voiceQuota}
               getAuthHeaders={() => getAuthHeaders()}
               onAudioConsumed={handleAudioConsumed}

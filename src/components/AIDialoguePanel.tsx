@@ -26,6 +26,26 @@ import {
 import { VoiceQuotaStatus } from './PlansModal';
 import { VoiceMicButton } from './VoiceMicButton';
 
+let sharedDialogueAudio: HTMLAudioElement | null = null;
+
+export function getSharedDialogueAudio(): HTMLAudioElement {
+  if (!sharedDialogueAudio) {
+    sharedDialogueAudio = new Audio();
+  }
+  return sharedDialogueAudio;
+}
+
+export function unlockDialogueAudio(): void {
+  try {
+    const audio = getSharedDialogueAudio();
+    audio.src =
+      'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+    void audio.play().catch(() => undefined);
+  } catch {
+    // Ignorar si el navegador restringe la precarga silenciosa
+  }
+}
+
 interface AIDialoguePanelProps {
   devices: BluetoothDeviceModel[];
   selectedDevice: BluetoothDeviceModel;
@@ -38,6 +58,7 @@ interface AIDialoguePanelProps {
   onApplyConsensus: (actions: AIAction[]) => void;
   onClearDialogue: (deviceId: string) => void;
   onSwitchToControl: () => void;
+  onOpenPairModal?: () => void;
   voiceQuota: VoiceQuotaStatus;
   getAuthHeaders: () => Promise<Record<string, string>>;
   onAudioConsumed: (quotaInfo?: {
@@ -60,6 +81,7 @@ export function AIDialoguePanel({
   onApplyConsensus,
   onClearDialogue,
   onSwitchToControl,
+  onOpenPairModal,
   voiceQuota,
   getAuthHeaders,
   onAudioConsumed,
@@ -91,16 +113,8 @@ export function AIDialoguePanel({
 
   function unlockAudioElement() {
     if (!autoVoice) return;
-    try {
-      if (!audioRef.current) {
-        audioRef.current = new Audio();
-      }
-      audioRef.current.src =
-        'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
-      void audioRef.current.play().catch(() => undefined);
-    } catch {
-      // Ignorar si el navegador restringe la precarga silenciosa
-    }
+    audioRef.current = getSharedDialogueAudio();
+    unlockDialogueAudio();
   }
 
   function stopAudioPlayback() {
@@ -177,7 +191,7 @@ export function AIDialoguePanel({
       audioUrlRef.current = url;
 
       if (!audioRef.current) {
-        audioRef.current = new Audio();
+        audioRef.current = getSharedDialogueAudio();
       }
       const audio = audioRef.current;
       audio.src = url;
@@ -558,8 +572,28 @@ export function AIDialoguePanel({
               </div>
             )}
 
+            {selectedDevice.isDemo && (
+              <div className="px-6 py-2.5 border-b border-blue-500/20 bg-blue-950/25 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-200">
+                <span>{dict.dialogue.demoNotice}</span>
+                {onOpenPairModal && (
+                  <button
+                    type="button"
+                    onClick={onOpenPairModal}
+                    className="text-blue-400 hover:text-blue-300 font-semibold underline underline-offset-2 whitespace-nowrap cursor-pointer"
+                  >
+                    {dict.dialogue.demoPairRealBtn}
+                  </button>
+                )}
+              </div>
+            )}
+
             <div className="flex-1 overflow-y-auto p-6 space-y-4">
-              {!session || session.turns.length === 0 ? (
+              {(!session || session.turns.length === 0) && isDialoguing ? (
+                <div className="py-10 flex items-center gap-3 text-sm text-slate-300">
+                  <Loader2 className="w-4 h-4 animate-spin text-blue-400 shrink-0" />
+                  <span>{dict.dialogue.dialoguing}</span>
+                </div>
+              ) : !session || session.turns.length === 0 ? (
                 <div className="py-8 text-left space-y-2.5">
                   <p className="font-display text-base font-medium text-white">{dict.dialogue.emptyTitle}</p>
                   <p className="text-xs text-slate-400 leading-relaxed text-justify">

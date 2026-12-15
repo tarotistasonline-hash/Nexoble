@@ -10,6 +10,7 @@ interface DeviceSidebarProps {
   onToggleConnection: (id: string) => void;
   onRemoveDevice: (id: string) => void;
   onOpenPairModal: () => void;
+  onStartInstantDemo?: () => void;
 }
 
 function DeviceIcon({ kind }: { kind: DeviceKind }) {
@@ -35,6 +36,7 @@ export function DeviceSidebar({
   onToggleConnection,
   onRemoveDevice,
   onOpenPairModal,
+  onStartInstantDemo,
 }: DeviceSidebarProps) {
   const { dict, fmt } = useI18n();
   const connectedCount = devices.filter((d) => d.connected).length;
@@ -61,15 +63,26 @@ export function DeviceSidebar({
 
       <div className="flex-1 overflow-y-auto divide-y divide-white/[0.06]">
         {devices.length === 0 ? (
-          <div className="p-5 text-xs text-slate-400 space-y-2.5">
+          <div className="p-5 text-xs text-slate-400 space-y-3">
             <p className="leading-relaxed">{dict.sidebar.emptyText}</p>
-            <button
-              type="button"
-              onClick={onOpenPairModal}
-              className="text-blue-400 hover:text-blue-300 hover:underline font-medium cursor-pointer"
-            >
-              {dict.sidebar.emptyCta}
-            </button>
+            <div className="flex flex-col items-start gap-2">
+              {onStartInstantDemo && (
+                <button
+                  type="button"
+                  onClick={onStartInstantDemo}
+                  className="px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-md transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                >
+                  {dict.sidebar.tryDemoCta}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onOpenPairModal}
+                className="text-blue-400 hover:text-blue-300 hover:underline font-medium cursor-pointer text-left"
+              >
+                {dict.sidebar.emptyCta}
+              </button>
+            </div>
           </div>
         ) : (
           devices.map((device) => {
